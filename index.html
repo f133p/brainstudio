@@ -68,6 +68,34 @@ body.looking,body.looking *{cursor:none!important}
 <div id="mini" hidden><canvas id="field" width="1600" height="1240"></canvas>
 <button id="out">Во двор</button><div id="tap"></div>
 <div id="panel"><small id="tag"></small><h2 id="title2"></h2><p id="story2"></p><div id="choices"></div><button id="go">Начать</button><button id="home">Во двор</button></div></div>
+<style>
+#flat,#closetUI{display:none}
+.indoor :is(#games,#quick,#jump,#help,#clock,#award,#route,#hint,#act){display:none!important}
+.indoor #flat{display:block;position:fixed;inset:0;pointer-events:none}
+#flat button{position:static;pointer-events:auto;background:#202038ea;padding:11px 19px}
+#flat button:hover{background:#4d4053}
+#flat .sun{background:#ffce79;color:#302238}
+#flat .sun:hover{background:#ffdf97}
+#where{position:absolute;top:18px;left:18px;background:#231a30db;padding:10px 18px;border-radius:20px}
+#where span{color:#ffce79;margin-right:11px}
+#doors{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);text-align:center;width:max-content;max-width:97vw}
+#doors div{margin-bottom:12px;font-size:14px;text-shadow:0 2px 5px #180d23;background:#241933ce;padding:7px 15px;border-radius:22px}
+.indoor.dressing #closetUI{display:block;position:absolute;right:5vw;top:51%;transform:translateY(-50%);background:#201c32f5;box-shadow:0 15px 44px #210e215e;border:1px solid #ffdbab44;padding:22px;border-radius:23px;width:min(310px,39vw);pointer-events:auto;max-height:78vh;overflow:auto;touch-action:pan-y}
+.dressing :is(#doors,#pad,#sound,#where){display:none!important}
+#closetUI h2{margin:0 0 6px;font-size:26px}
+#closetUI small{color:#ffd693;display:block;line-height:1.4}
+#closetUI button{padding:9px 12px;font-size:14px}
+#closetUI section{display:flex;margin:10px 0;gap:6px}#closetUI section button{flex:1;border-radius:13px;background:#41394c}
+#closetUI section button[aria-pressed=true]{border-color:#ffcb76;color:#ffda96;background:#684231}
+#closetUI section button:disabled{opacity:.55;cursor:default}
+#closetUI footer{display:flex;gap:7px;margin-top:16px}#closetUI footer button{flex:1}
+@media(max-width:640px){#where{font-size:12px}#doors{bottom:140px}#flat button{font-size:13px;padding:9px 12px}#doors div{font-size:12px} .indoor.dressing #closetUI{right:2vw;padding:12px;width:44vw}#closetUI h2{font-size:18px}#closetUI section,#closetUI footer{flex-wrap:wrap}#closetUI button{font-size:12px;padding:7px}}
+</style>
+<div id="flat">
+<div id="where"><span>16:40</span>Дома · 31 декабря</div>
+<div id="doors"><div id="indoorsHint"></div><button id="change">К шкафу</button> <button class="sun" id="street">Выйти во двор</button></div>
+<div id="closetUI"><h2>Что надеть?</h2><small>На улице −8 °C. Варежки на резинке!</small><div id="clothes"></div><small id="unlockInfo"></small><footer><button id="wear">Надеть</button><button class="sun" id="leaveFlat">Во двор →</button></footer></div>
+</div>
 <script>/*The MIT License
 
 Copyright © 2010-2023 three.js authors
@@ -313,20 +341,33 @@ D(a[0],a[1]-.09,a[2],.36,.21,.45,snow)}
 
 
 solid(4.04,5.95,1.3,.61,-.41,()=>{for(let s of [-1,1]){rod(-.6,.07,.27*s,.64,.07,.27*s,.035,red);rod(.64,.07,.27*s,.76,.26,.27*s,.034,red);for(let x of [-.44,.41])rod(x,.07,.27*s,x,.32,.27*s,.032,red)}for(let j=-3;j<4;j++)B(.16*j,.34,0,.135,.06,.68,j%2?wood:0xb57647)})
-function person(x,z,a,coat,hat,size=1,mode='stand'){let root=group(x,0,z,a),body=group(0,0,0,0,root),arms=[],legs=[],seated=mode==='sit';root.scale.setScalar(size);shade(root,1.68,1.12)
+function person(x,z,a,coat,hat,size=1,mode='stand',look){let root=group(x,0,z,a),body=group(0,0,0,0,root),arms=[],legs=[],seated=mode==='sit';root.scale.setScalar(size);shade(root,1.68,1.12)
 parent=body;D(0,.71,0,.332,.375,.252,coat);C(0,.52,0,.29,.14,.221,coat);D(0,.97,-.163,.327,.17,.19,coat);D(0,.978,.02,.26,.112,.24,hat);D(0,1.17,0,.254,.249,.244,skin);D(0,1.18,-.083,.269,.23,.205,0x503841)
 for(let s of [-1,1]){D(.089*s,1.176,.214,.025,.033,.018,ink);I(.147*s,1.116,.17,.036,.018,.017,0xe47968)}
-I(0,1.115,.23,.041,.035,.041,skin);D(0,1.336,0,.293,.234,.288,hat);C(0,1.279,0,.289,.092,.286,hat)
-if(mode==='player'||seated){C(0,1.369,0,.298,.088,.292,seated?coat:0xffe1ad);I(0,1.604,0,.097,.104,.094,hat)}else for(let s of [-1,1])B(s*.236,1.202,-.021,.082,.21,.204,hat)
+I(0,1.115,.23,.041,.035,.041,skin);if(mode!=="ward"||look){D(0,1.336,0,.293,.234,.288,hat);C(0,1.279,0,.289,.092,.286,hat)
+}if(mode==='ward'){
+if(!look){D(0,1.36,-.035,.294,.191,.273,0x59322a);C(0,1.279,0,.289,.108,.283,0x59322a);for(let j=0;j<3;j++)C(0,.62+j*.097,0,.33,.036,.254,0xae3f2e)}
+else{
+if(look[0]===1){
+B(0,1.383,.223,.475,.16,.16,0xb28865)
+for(let a of [-1,1]){D(a*.259,1.19,-.015,.087,.217,.172,hat);D(a*.278,1.105,.012,.076,.108,.139,0xb28865)}
+}else{
+C(0,1.369,0,.298,.088,.292,look[0]===2?0x90ecee:0xffe1ad);I(0,1.604,0,.097,.104,.094,hat)
+if(look[0]===2)C(0,1.473,0,.254,.045,.251,white)
+}
+if(look[1]===1){C(0,.565,0,.341,.429,.252,coat);for(let x of [-.095,.095])for(let i=0;i<3;i++)D(x,.49+.156*i,.248,.03,.03,.025,0xffdc90)}
+else for(let i=0;i<3;i++)D(0,.535+.14*i,0,.334,.121,.251,look[1]===2&&i===2?0xffd046:coat)
+}
+}else if(mode==='player'||seated){C(0,1.369,0,.298,.088,.292,seated?coat:0xffe1ad);I(0,1.604,0,.097,.104,.094,hat)}else for(let s of [-1,1])B(s*.236,1.202,-.021,.082,.21,.204,hat)
 B(0,.731,.234,.016,.36,.018,ink);
 if(seated){D(0,.52,0,.405,.276,.324,coat);body.position.y=.014}
 bake(body)
 for(let s of [-1,1]){
-let l=parent=group(s*.142,.494,0,0,body);C(0,-.163,0,.116,.32,.118,ink);C(0,-.33,0,.12,.21,.122,0x43323b);C(0,-.27,0,.127,.06,.128,0x896a59);B(0,-.425,.043,.213,.133,.326,0x322835);bake(l);legs.push(l);
+let l=parent=group(s*.142,.494,0,0,body);C(0,-.163,0,.116,.32,.118,ink);if(look?.[2]){let hue=look[2]===1?0xba937b:0xf3e9de;C(0,-.31,0,.129,.285,.13,hue);C(0,-.204,0,.133,.068,.139,look[2]===1?0x764839:0xd6373a);B(0,-.42,.046,.242,.15,.343,hue)}else{C(0,-.33,0,.12,.21,.122,0x43323b);C(0,-.27,0,.127,.06,.128,0x896a59);B(0,-.425,.043,.213,.133,.326,0x322835)}bake(l);legs.push(l);
 if(seated)l.position.z=.28
 let arm=parent=group(s*.276,.911,0,0,body);arm.rotation.z=s*.21;D(0,-.15,.018,.127,.225,.128,coat);C(0,-.32,.028,.107,.076,.108,coat);D(0,-.405,.047,.102,.121,.114,hat);bake(arm);arms.push(arm);if(seated)arm.rotation.x=-.72}
 parent=scene;return {root,body,legs,arms}}
-const hero=person(0,5.8,pi,0xf12218,0x18234b,1,'player'),p=hero.root.position;
+let hero=person(0,5.8,pi,0xf12218,0x18234b,1,'player'),p=hero.root.position;
 const grannies=[person(-7.45,-11.09,.72,0x582e35,0xbf7055,1.035,'sit'),person(-6.36,-11.34,-.42,0x704278,0x8b82a9,1.05,'sit')]
 ﻿const flock=[]
 parent=group()
@@ -432,9 +473,9 @@ let hung=false,nextKid=3,kidLine=0
 try{hung=localStorage.getItem('fiveMinutes.tree')==='1'}catch{}
 if(hung)earned=true
 const evergreen=new V(-12.55,0,-3.35)
-const toys=['снежинку','санки','снегиря','машинку']
-const prizes=[0,0,0,0],pendants=[]
-try{for(let i=1;i<=3;i++)prizes[i]=clamp(+localStorage.getItem('fiveMinutes.toy'+i)||0,0,2)}catch{}
+const toys=['снежинку','санки','снегиря','машинку','сосульку']
+const prizes=[0,0,0,0,0],pendants=[]
+try{for(let i=1;i<=4;i++)prizes[i]=clamp(+localStorage.getItem('fiveMinutes.toy'+i)||0,0,2)}catch{}
 function state(i){return i===0?(hung?2:earned?1:0):prizes[i]}
 function saveToy(i,n){
 if(i===0)hung=n===2
@@ -443,7 +484,7 @@ try{localStorage.setItem(i?'fiveMinutes.toy'+i:'fiveMinutes.tree',i?n:+hung)}cat
 awardLabel()
 }
 // The branch tip and the hanging loop share the same local origin.
-for(const [i,[angle,height,radius]] of [[.78,2.44,1.49],[1.79,1.88,1.79],[-.26,1.97,1.79],[.94,3.57,.99]].entries()){
+for(const [i,[angle,height,radius]] of [[.78,2.44,1.49],[1.79,1.88,1.79],[-.26,1.97,1.79],[.94,3.57,.99],[-.52,3.19,1.26]].entries()){
 let arm=group(evergreen.x,0,evergreen.z,angle,scene)
 parent=arm
 rod(0,height+.32,0,0,height,radius+.045,.046,wood)
@@ -475,6 +516,9 @@ B(0,.06,0,.61,.1,.34,0xf23e36,glow);B(-.26,.17,0,.09,.2,.34,red)
 I(0,0,0,.27,.24,.2,0xf14436,glow);I(.11,.18,0,.17,.155,.17,ink)
 for(let s of [-1,1]){I(.18,.19,.133*s,.03,.03,.03,white,glow);I(-.09,.04,.147*s,.22,.127,.073,ink)}
 I(.3,.15,0,.085,.042,.064,0xffba40,glow);B(-.27,-.05,0,.22,.085,.12,ink).rotation.z=.5
+}else if(i===4){
+obj(cone,0,-.041,0,.12,.67,.12,0x8eeaff,glow).rotation.z=pi
+D(0,.24,0,.12,.075,.12,0xffffff,glow)
 }else{
 B(0,0,0,.75,.21,.34,0xffaf32,glow);B(-.035,.17,0,.41,.17,.28,0x69cfff,glow);B(-.035,.267,0,.46,.045,.31,white,glow)
 for(let x of [-.22,.22])for(let s of [-1,1])I(x,-.105,s*.16,.11,.11,.061,ink)
@@ -485,7 +529,7 @@ function pocket(){return toys.findIndex((_,i)=>state(i)===1)}
 function awardLabel(){
 let count=toys.filter((_,i)=>state(i)===2).length
 $('award').hidden=!!mode||(!count&&pocket()<0)
-$('award').textContent='Ёлка · '+count+'/4'+(pocket()>=0?'  ✦':'')
+$('award').textContent='Ёлка · '+count+'/5'+(pocket()>=0?'  ✦':'')
 }
 function chosenToy(){
 if(pocket()>=0)return pocket()
@@ -500,7 +544,7 @@ function decorate(){
 let i=chosenToy();if(i<0)return
 let show=state(i)===1
 saveToy(i,show?2:1);pendants[i].visible=show;until=t+1.65
-message=show?(toys.every((_,k)=>state(k)===2)?'Все четыре на месте! Мам, выгляни в окно!':'На ёлке ещё одна игрушка!'):'Игрушка в кармане'
+message=show?(toys.every((_,k)=>state(k)===2)?'Все пять на месте! Мам, выгляни в окно!':'На ёлке ещё одна игрушка!'):'Игрушка в кармане'
 if(show){if(audio)[660,880,990,1320].forEach((v,j)=>tone(v,v*.995,.76,.085,j*.14));speak('onTree',.68,1.07,true)}
 }
 function treeFrame(){
@@ -802,9 +846,10 @@ const miniGames=(()=>{
 const board=$('field'),c=board.getContext('2d'),navy='#192945',gold='#ffd36b',cream='#fff7dc',ice='#dfedff',red='#ef503e',pine='#206260'
 c.scale(2,2)
 let id=0,active=false,playing=false,clock=0,toast='',toastTime=0,touch=0
-const titles=['Снежки · 1×1','С горки наперегонки','Снегирь на обеде','Дело под капотом']
+const titles=['Снежки · 1×1','С горки наперегонки','Снегирь на обеде','Дело под капотом','Сосульки у гаражей']
 const intros=['','Кто последний, тот тащит санки наверх!\nОбгони двух ребят на спуске в 360 метров. Рули стрелками или A и D. Звёзды разгоняют, синие трамплины перебрасывают через сугробы. Пробел — прыжок.','— Баб Нин, а снегирь-то ваш?\n— Пока семечки есть, мой!\n\nСобери три семечки и доберись до кормушки. Прыгай по клеткам стрелками или WASD. Берегись санок и котов.','— Дядь Коль, вы ключ потеряли?\n— Хуже. Я его нашёл. А она не заводится.\n\nОсмотри мотор. Выбери деталь снизу и укажи, куда её поставить. Можно перетаскивать.']
-const gifts=['Снежинка','Санки','Снегирь','Машинка']
+intros.push('Сбей пять сосулек с пустых гаражей за десять снежков. Первый пробел или клик фиксирует направление. Второй выбирает силу. Белые точки показывают полёт. Когда цель загорится зелёным, бросай!')
+const gifts=['Снежинка','Санки','Снегирь','Машинка','Сосулька']
 function rect(x,y,w,h,col,r=0){c.fillStyle=col;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
 function dot(x,y,r,col,h=r){c.fillStyle=col;c.beginPath();c.ellipse(x,y,r,h,0,0,7);c.fill()}
 function poly(col,...a){c.fillStyle=col;c.beginPath();for(let i=0;i<a.length;i+=2)c.lineTo(a[i],a[i+1]);c.closePath();c.fill()}
@@ -825,10 +870,10 @@ document.body.classList.add('busy');$('mini').hidden=false
 if(!id){
 $('choices').replaceChildren()
 titles.forEach((title,i)=>{let el=document.createElement('button');el.innerHTML=title+'<b>'+['→','✦','✓'][state(i)]+'</b>';el.onclick=()=>{if(i)open(i);else{leave();enterMatch()}};$('choices').append(el)})
-panel('Игры двора','Собери четыре игрушки для ёлки.','','ЕЩЁ ПЯТЬ МИНУТ!')
+panel('Игры двора','Собери пять игрушки для ёлки.','','ЕЩЁ ПЯТЬ МИНУТ!')
 }else{
 resetGame();panel(titles[id],intros[id],'Начать',state(id)?'ИГРУШКА УЖЕ У ТЕБЯ':'ПРИЗ  ·  '+gifts[id].toUpperCase())
-speak(['','sled','cold','garage'][id],.74,1,true)
+if(id!==4)speak(['','sled','cold','garage'][id],.74,1,true)
 }
 }
 function leave(){active=playing=false;keys={};joy=[0,0];$('mini').hidden=true;document.body.classList.remove('busy');awardLabel();camera(1)}
@@ -1023,6 +1068,7 @@ fixed[i]=true;selected=-1;beep();say(fixed.every(Boolean)?'Пробуй заве
 function point(e){let b=board.getBoundingClientRect();px=(e.clientX-b.left)*800/b.width;py=(e.clientY-b.top)*620/b.height}
 board.onpointerdown=e=>{
 if(!playing)return
+if(id===4){lockShot();return}
 point(e);board.setPointerCapture(e.pointerId)
 if(id===1)touch=px<400?-350:350
 if(id===2){let dx=px-(112+72*bx),dy=py-(116+72*by);if(Math.abs(dx)>Math.abs(dy))stepBird(Math.sign(dx),0);else stepBird(0,Math.sign(dy))}
@@ -1034,10 +1080,103 @@ board.onlostpointercapture=()=>{touch=0;dragPart=-1}
 function input(key){
 if(key==='Escape'){leave();return}
 if(!playing){if(id&&key==='Enter')$('go').click();return}
+if(id===4&&key==='Space')lockShot()
 if(id===1&&key==='Space'&&clock>=2)hop()
 if(id===2){let j=['KeyA','KeyD','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].indexOf(key);if(j>=0)stepBird(...[[-1,0],[1,0],[0,-1],[0,1]][j%4])}
 }
-function resetGame(){[null,course,garden,workshop][id]()}
+let shards,ballsLeft,phase,aimer,force,flight,burst,phaseStart
+function iceReset(){
+shards=[245,357,465,582,699].map((x,i)=>({x,y:145+i%2*9,h:64+[24,2,18,6,12][i],gone:false}))
+ballsLeft=10;phase=phaseStart=0;aimer=.99;force=.5;flight=burst=null
+}
+function trace(sec){
+let v=448+force*515
+return [99+cos(aimer)*v*sec,496-sin(aimer)*v*sec+425*sec*sec]
+}
+function contact(x,y){return shards.find(o=>!o.gone&&y>o.y-7&&y<o.y+o.h+9&&Math.abs(x-o.x)<10+16*clamp(1-(y-o.y)/o.h,0,1))}
+function predicted(){
+for(let j=1;j<220;j++){
+let [x,y]=trace(j*.009),hit=contact(x,y)
+if(hit)return hit
+if(x>815||y<134||y>548)break
+}
+return null
+}
+function lockShot(){
+if(phase===0){phase=1;phaseStart=clock;force=0;beep(550)}
+else if(phase===1){phase=2;flight=0;ballsLeft--;beep(360)}
+}
+function iceScene(dt){
+if(!phase)aimer=1.096+.24*sin((clock-phaseStart)*1.37)
+if(phase===0)force=.86
+if(phase===1){
+if(predicted())phaseStart+=dt*.77
+force=.5-.5*cos((clock-phaseStart)*1.88)
+}
+let target=phase===1?predicted():null
+let count=shards.filter(o=>o.gone).length
+if(phase===2){
+for(let j=0;j<6&&phase===2;j++){
+flight+=dt/6;let [x,y]=trace(flight)
+let o=contact(x,y)
+if(o||x>815||y<134||y>548){
+if(o){o.gone=true;count++;burst={x,y,time:clock};beep(1330);if(audio)tone(1840,1520,.44,.06,.08)}
+else{crunch(.6);say(y<134?'Выше крыши!':'Чуть мимо!')}
+phase=3;phaseStart=clock
+}
+}}
+if(phase===3&&clock-phaseStart>.69){
+phase=0;phaseStart=clock
+if(count===5)finish(true,'Чистый карниз!','Пять из пяти. А теперь бегом греться!')
+else if(!ballsLeft)finish(false,'Снег кончился!','Сбито '+count+' из 5. Подбери угол и проследи за точками полёта.')
+}
+rect(0,0,800,620,'#8795c9')
+for(let i=0;i<9;i++){
+let u=i*98-24,y=49+18*sin(i)
+rect(u,y,96,450,'#65749e')
+for(let j=0;j<3;j++)for(let k=0;k<5;k++)rect(u+10+j*28,y+11+24*k,15,14,(i+j+k)%3?'#404e76':gold)}
+rect(184,147,616,390,'#49526d')
+for(let i=0;i<3;i++){
+let x=192+204*i
+rect(x,174,192,338,navy,5)
+for(let j=0;j<2;j++){
+let a=x+4+93*j
+rect(a,180,91,329,['#475e86','#586e6b','#854841'][i])
+for(let k=0;k<6;k++)rect(a+6+13*k,195,4,304,'#17263636',2)
+rect(a+(j?5:70),364,15,8,navy)
+}
+text('0'+(7+i),x+94,293,36,'#fff2cf88')}
+rect(165,130,635,28,navy);rect(162,116,676,24,ice,9)
+for(let i=0;i<30;i++)dot(183+22*i,119,19,ice,9+4*sin(i))
+rect(0,516,800,104,ice)
+for(let i=0;i<13;i++)dot(28+i*69,515,52,ice,14+9*sin(i))
+fir(48,429,2.45)
+for(let o of shards)if(!o.gone){
+let {x,y,h}=o
+if(target===o){dot(x,y+33,31,'#5bff9888',54);text('✓',x,y+h+25,26,'#8effa3')}
+poly('#68c5f5',x-19,y-8,x+19,y-8,x+12,y+33,x,y+h)
+poly('#c4faff',x-19,y-8,x+2,y-8,x,y+h)
+line('#ffffff',4,x-11,y,x-5,y+h*.52)}
+if(burst){let d=clock-burst.time;if(d<.85)for(let i=0;i<15;i++){
+let x=burst.x+sin(i*5)*d*103,y=burst.y+cos(i*3)*d*120+385*d*d
+poly(i%2?cream:'#89e6ff',x-4,y,x,y-9,x+5,y+8)}}
+dot(73,535,44,'#8798bd',9)
+for(let x of [53,75])rect(x,498,18,36,navy,5)
+rect(47,454,50,56,red,14);dot(74,447,25,'#ffa978')
+dot(84,447,3,navy);dot(71,429,26,navy,18);rect(44,426,55,9,gold,3);dot(70,409,8,cream)
+line(red,18,59,473,94,496);dot(92,493,10,navy)
+if(phase<2){
+for(let i=1;i<=44;i++){let [x,y]=trace(i*(phase===1?.036:.021))
+if(y<135||y>518)break
+dot(x,y,3.4,target?'#83ffac':phase?cream:gold);if(phase===1&&contact(x,y))break}
+dot(99,496,10,'white')
+}else if(phase===2){let [x,y]=trace(flight);dot(x,y,10,'white')}
+flakes2();rect(14,14,316,48,navy,15);text('Сбито '+count+'/5     Снежки '+ballsLeft,172,38,20,gold)
+rect(126,549,548,59,navy,16)
+text(['1  ·  Направление',target?'Бросай!':'2  ·  Сила броска','Бросок!',''][phase],265,579,20,cream)
+rect(396,572,242,14,'#435879',7);rect(396,572,242*(phase?(force):((aimer-.856)/.48)),14,gold,7)
+}
+function resetGame(){[null,course,garden,workshop,iceReset][id]()}
 function frame2(dt){
 if(!playing||document.hidden)dt=0
 clock+=dt
@@ -1045,20 +1184,24 @@ if(!id){powder();for(let i=0;i<10;i++)fir(33+i*81,155+i%3*170,1.65);flakes2()}
 if(id===1)race(dt)
 if(id===2)bird(dt)
 if(id===3)engine()
-if(playing&&toastTime>clock){let top=id===3?412:id===2?66:556;rect(167,top,466,46,navy,17);text(toast,400,top+23,19,gold)}
+if(id===4)iceScene(dt)
+if(playing&&toastTime>clock){let top=id===3?412:id===4?65:id===2?66:556;rect(167,top,466,46,navy,17);text(toast,400,top+23,19,gold)}
 if(!playing)rect(0,0,800,620,'#101b3860')
 }
 return {open,input,frame:frame2,get active(){return active}}
 })()
-const spots=[[7.3,3.55,'Скатиться по льду',null,'ice'],[10.02,-2.87,'Подняться по ступеням и съехать',null,'stairs'],[-7.36,.69,'Залезть по лестнице и съехать',null,'metal'],[-6.9,-11.22,'Помочь бабушкам · Снегирь на обеде','— Привет! Только шапку не снимай!','cold'],[11,-10.6,'Заглянуть под капот','— Дядь Коль, вас домой зовут!   — Уже иду!','ok'],[-1.53,-2.3,'Сыграть в снежки','— Чур, я за крепостью!','fort'],[1,-.94,'Сыграть в снежки','— Давай с нами!','here'],[4.04,5.95,'Гонка на санках',null,'sled']]
+parent=group(17.93,2.78,-14.70,-.04,scene)
+for(let i=-2;i<=2;i++){let h=.49+.17*cos(i*4);obj(cone,i*.605,-h/2,.018,.097,h,.094,0xbde7ff,glow).rotation.z=pi}
+bake(parent);parent=scene
+const spots=[[-9.8,-10.37,'Подняться домой',null,'flat'],[17.15,-13.23,'Сбить сосульки',null,'icequest'],[7.3,3.55,'Скатиться по льду',null,'ice'],[10.02,-2.87,'Подняться по ступеням и съехать',null,'stairs'],[-7.36,.69,'Залезть по лестнице и съехать',null,'metal'],[-6.9,-11.22,'Помочь бабушкам · Снегирь на обеде','— Привет! Только шапку не снимай!','cold'],[11,-10.6,'Заглянуть под капот','— Дядь Коль, вас домой зовут!   — Уже иду!','ok'],[-1.53,-2.3,'Сыграть в снежки','— Чур, я за крепостью!','fort'],[1,-.94,'Сыграть в снежки','— Давай с нами!','here'],[4.04,5.95,'Гонка на санках',null,'sled']]
 function near(){focus=null;if(air)return;
 if(p.distanceTo(evergreen)<3.15&&chosenToy()>=0){focus=[0,0,(pocket()>=0?'Повесить ':'Снять ')+toys[chosenToy()],null,'tree'];return}
 let best=2.2;for(let spot of spots){let d=Math.hypot(p.x-spot[0],p.z-spot[1]);if(d<best){best=d;focus=spot}}}
 let approach=new V()
-function action(){unlock();if(mode)return;if(ride>=0||air)return;near();if(!focus)return;let quest={sled:1,cold:2,ok:3}[focus[4]];if(quest){miniGames.open(quest);return}if(focus[4]==='tree'){decorate();return}if(['here','fort'].includes(focus[4])){enterMatch();return}if(focus[3]){message=focus[3];until=t+3;if(focus[4])speak(focus[4],1,focus[4]==='here'?1.13:focus[4]==='fort'?1.34:1,true)}else{ride=0;slide=focus[4];approach.copy(p);until=0}}
+function action(){unlock();if(mode)return;if(ride>=0||air)return;near();if(!focus)return;if(focus[4]==='flat'){comeHome();return}let quest={icequest:4,sled:1,cold:2,ok:3}[focus[4]];if(quest){miniGames.open(quest);return}if(focus[4]==='tree'){decorate();return}if(['here','fort'].includes(focus[4])){enterMatch();return}if(focus[3]){message=focus[3];until=t+3;if(focus[4])speak(focus[4],1,focus[4]==='here'?1.13:focus[4]==='fort'?1.34:1,true)}else{ride=0;slide=focus[4];approach.copy(p);until=0}}
 function jump(){unlock();if(!air&&ride<0){air=true;vy=5.85;crunch(.56)}}
 $('jump').onclick=jump
-onkeydown=e=>{if(e.ctrlKey||e.altKey||e.metaKey||e.target.tagName==='INPUT')return;unlock();keys[e.code]=true;if(e.code==='Space')e.preventDefault();if(e.repeat)return;if(miniGames.active){if(e.code==='Enter')e.preventDefault();miniGames.input(e.code);return}if(mode){duelKey(e.code);return}if(e.code==='KeyR')reset();if(e.code==='KeyE')action();if(e.code==='Space')jump();if(e.code==='KeyH')started=0}
+onkeydown=e=>{if(e.ctrlKey||e.altKey||e.metaKey||e.target.tagName==='INPUT')return;unlock();keys[e.code]=true;if(e.code==='Space')e.preventDefault();if(indoors){if(e.target.tagName==='BUTTON'&&e.code==='Enter')return;if(!e.repeat)homeKey(e.code);return}if(e.repeat)return;if(miniGames.active){if(e.code==='Enter')e.preventDefault();miniGames.input(e.code);return}if(mode){duelKey(e.code);return}if(e.code==='KeyR')reset();if(e.code==='KeyE')action();if(e.code==='Space')jump();if(e.code==='KeyH')started=0}
 
 onkeyup=e=>keys[e.code]=false;onblur=()=>{keys={};joy=[0,0];if(audio)audio.suspend()};onfocus=()=>{if(audio&&!muted)audio.resume()}
 $('act').onclick=action;let pad=$('pad');pad.onpointerdown=e=>{unlock();pad.setPointerCapture(e.pointerId);pad.onpointermove(e)};pad.onpointermove=e=>{if(!pad.hasPointerCapture(e.pointerId))return;let r=pad.getBoundingClientRect(),x=e.clientX-r.left-56,z=e.clientY-r.top-56,k=Math.max(42,Math.hypot(x,z));joy=[x/k,z/k];$('stick').style.transform='translate('+joy[0]*35+'px,'+joy[1]*35+'px)'};pad.onlostpointercapture=()=>{joy=[0,0];$('stick').style.transform=''}
@@ -1075,7 +1218,7 @@ drag=null;document.body.classList.remove('looking')
 if(document.pointerLockElement===canvas)document.exitPointerLock()
 }
 canvas.onpointerdown=e=>{
-unlock()
+if(indoors)return;unlock()
 if(mode){if(mode==='play')shoot(e.button===2,aim(e));return}
 if(e.button!==0&&e.button!==2)return
 drag=[e.clientX,e.clientY,e.pointerId];canvas.setPointerCapture(e.pointerId)
@@ -1112,8 +1255,189 @@ cam.rotation.set(-pitch+.097*Math.min(1,arm/5),yaw,0,'YXZ')
 }
 camera(1)
 
+// Apartment, with the same articulated child as in the yard.
+const flat=new T.Scene(),lens=new T.PerspectiveCamera(40,1,.03,60)
+flat.background=new T.Color(0x302137)
+flat.add(new T.HemisphereLight(0xffecdd,0xdf997b,1.65))
+function bulb(x,y,z,col,power,range){
+let l=new T.PointLight(col,power,range,1.6);l.position.set(x,y,z);flat.add(l)
+}
+bulb(-2.9,2.63,-.9,0xffba67,10,6)
+bulb(2.28,2.87,.4,0xffbd75,11,6)
+bulb(-.64,1.9,-2.3,0x8bbfff,4,4)
+let fill=new T.DirectionalLight(0xffebdd,1.1);fill.position.set(2,5,4);flat.add(fill)
+const shell=group(0,0,0,0,flat)
+parent=shell
+const walnut=0x69372b,oak=0xa05a38,honey=0xe4ac60,linen=0xffe3b5,wine=0x8d2935
+for(let j=0;j<22;j++)for(let k=-3;k<4;k++){
+B(k*1.74+(j%2)*.42,-.057,j*.31-2.9,1.735,.11,.305,[0xae6645,0xaa5b37,0xb7734d,0xa26140][(k+3+j*3)%4])
+}
+B(0,2,-3.12,12,4,.2,0xdeab7f)
+for(let j=0;j<58;j++)B(j*.2-5.8,2,-3.01,.027,4,.012,0xc88f69)
+B(0,.1,-2.98,12,.2,.07,walnut);B(0,3.31,-3,12,.14,.18,linen)
+for(let side of [-1,1])B(side*5.5,2,.3,.15,4,7,0xc48361)
+B(.94,1.75,-2.3,.15,3.5,1.5,0xd0946d)
+B(.94,1.75,-1.55,.18,3.5,.1,walnut)
+function rug(w,h){
+B(0,0,0,w,h,.027,wine)
+for(let j=0;j<3;j++)for(let s of [-1,1]){
+B(0,s*(h/2-.06-j*.07),.022,w-.1,.033,.01,[honey,0x41213c,linen][j])
+B(s*(w/2-.06-j*.07),0,.022,.034,h-.1,.01,[honey,0x41213c,linen][j])
+}
+for(let j=-2;j<=2;j++)for(let k=-1;k<=1;k++){
+let x=j*w*.152,y=k*h*.21
+for(let l=0;l<3;l++){let r=(j===0&&k===0?.42:.213)*(1-l*.34)
+B(x,y,.031+l*.008,r,r,.009,[honey,0x51203a,0xff9965][l]).rotation.z=pi/4}}
+}
+at(-3.64,1.88,-2.954,0,()=>rug(3.04,1.75))
+at(-2.64,.019,.47,0,g=>{g.rotation.x=-pi/2;rug(4.48,2.72)})
+at(3.5,.013,-1.27,0,g=>{g.rotation.x=-pi/2;rug(1.52,.86)})
+// Fold-out sofa, wood arms and embroidered cushions.
+at(-3.64,0,-2.17,0,()=>{
+B(0,.3,0,2.84,.53,1.11,0x883a36);B(0,.86,-.46,2.81,.82,.24,0xb55343)
+for(let s of [-1,1]){
+B(1.39*s,.52,0,.2,.8,1.17,walnut);B(1.39*s,.94,0,.22,.09,1.22,oak)
+B(.67*s,.58,0,1.3,.22,1,0xcb6a50)
+B(.94*s,.97,-.18,.49,.5,.2,s>0?honey:0xeaa080).rotation.z=s*.23}
+})
+// Snowy window and curtain folds.
+B(-.23,1.99,-2.934,1.89,1.97,.08,0x52669e,glow)
+for(let i=0;i<6;i++){let x=-1.02+i*.31
+B(x,1.41,-2.878,.31,.79+sin(i)*.32,.02,0x34446e,glow)
+for(let j=0;j<3;j++)if((i+j)%3)B(x,1.23+j*.17,-2.859,.095,.09,.012,0xffb45e,glow)}
+for(let i of [-1,0,1]){B(-.23+i*.94,1.99,-2.8,.075,2.04,.11,linen);B(-.23,1.99+i*.98,-2.8,1.94,.064,.105,linen)}
+B(-.23,.97,-2.69,2.12,.085,.51,linen)
+for(let j=0;j<11;j++)B(-.95+j*.14,.52,-2.8,.102,.71,.24,linen)
+for(let s of [-1,1])for(let j=0;j<4;j++)B(-.23+s*(1.01-.087*j),1.85,-2.57+.04*(j%2),.097,2.46,.13,j%2?0x39817d:0x549590)
+C(.3,1.17,-2.59,.16,.31,.16,0x97432e)
+for(let j=-2;j<=2;j++)I(.3+j*.08,1.49,-2.56,.076,.25,.076,0x3d8350).rotation.z=-j*.49
+// CRT television, cassette deck, records and cabinet.
+at(-1.7,0,-2.28,.12,()=>{
+B(0,.42,0,1.54,.78,.79,walnut)
+for(let s of [-1,1]){B(s*.366,.43,.41,.692,.62,.035,oak);D(s*.1,.52,.458,.04,.041,.038,honey)}
+B(0,1.27,0,1.24,.924,.72,0x312b39);B(-.103,1.29,.362,.943,.728,.05,ink)
+B(-.103,1.29,.405,.866,.653,.052,0x789ace,glow)
+for(let i=0;i<7;i++)B(-.465+i*.12,1.36,.438,.119,.49,.01,[0xfde7a0,0xe6c55b,0x5dc5df,0x89bd94,0xbc7fa7,0xd95a56,0x6766a5][i],glow)
+for(let i=0;i<2;i++){D(.48,1.49-i*.23,.4,.075,.075,.042,steel);rod(0,1.72,0,i-.5,2.19,0,.012,ink)}
+D(.5,.95,.4,.025,.025,.022,red,glow)
+})
+// Wardrobe and front door.
+at(2.02,0,-2.4,0,()=>{
+B(0,1.39,0,1.8,2.78,1.13,walnut);B(0,2.8,0,1.91,.11,1.22,oak)
+for(let s of [-1,1]){
+B(s*.428,1.25,.59,.83,2.19,.07,oak);B(s*.428,1.25,.635,.72,2.03,.04,s===1?0x87a1a5:0x874729)
+B(s*.428,2.49,.59,.83,.398,.08,oak);B(.092*s,1.25,.701,.044,.35,.05,honey)
+}
+B(-.11,3,0,1.2,.31,.61,0x5e3333)
+for(let s of [-1,1])B(-.11+s*.34,3,.01,.065,.33,.625,honey)
+})
+at(3.76,0,-2.95,0,()=>{
+B(0,1.32,.05,1.55,2.7,.17,walnut);B(0,1.28,.167,1.32,2.54,.1,0x844031)
+for(let j=0;j<6;j++)for(let k=-1;k<2;k++)D(k*.415,2.29-j*.41,.223,.025,.025,.02,honey)
+D(0,1.63,.232,.063,.063,.028,ink);B(-.48,1.04,.268,.19,.05,.088,honey)
+B(0,2.82,.15,.55,.16,.2,linen,glow)
+})
+B(4.95,.33,-2.5,.79,.13,.75,oak)
+for(let s of [-1,1]){B(4.95+s*.315,.19,-2.5,.081,.38,.69,walnut);B(4.95+s*.17,.51,-2.5,.24,.25,.45,ink)}
+B(4.95,2,-2.87,.83,.16,.15,walnut)
+for(let i=0;i<3;i++)D(4.68+i*.255,2,-2.77,.05,.05,.05,honey)
+D(4.86,1.56,-2.63,.24,.51,.16,0x31645a)
+
+for(let i=0;i<19;i++){
+let x=-5+i*.56,y=3.21-.23*Math.abs(sin(i*pi/6))
+D(x,y,-2.56,.048,.067,.052,[0xff4e44,0xffcf58,0x42e6b7,0x45abff][i%4],glow)
+if(i)rod(x-.56,3.21-.23*Math.abs(sin((i-1)*pi/6)),-2.56,x,y,-2.56,.012,ink)
+}
+bake(shell);parent=scene
+for(let [x,z,w,d] of [[-3.5,-2.07,4,2.35],[-1.7,-2.1,2,2],[2,-2.11,2.7,2],[4.94,-2.4,1.3,1.7]])shade(flat,w,d,x,z)
+let indoors=!invitation,dressing=false,ready=!!invitation
+const labels=[['С помпоном','Ушанка','Полосатая'],['Пуховик','Пальто','Лыжная'],['Ботинки','Валенки','Белые']]
+const needs=[0,1,2],badges=['Снежки','Санки','Снегирь']
+function allowed(i,j){return j<2||state(needs[i])>0}
+let outfit=[0,0,0]
+try{let saved=JSON.parse(localStorage.getItem('fiveMinutes.wear'));outfit=outfit.map((_,i)=>[0,1,2].includes(saved?.[i])&&allowed(i,saved[i])?saved[i]:0)}catch{}
+let draft=outfit.slice(),origin=new V(2.14,0,-.21),homeAngle=.04
+function changeModel(look,where,loc,angle){
+let pos=loc.clone()
+hero.root.removeFromParent()
+hero.root.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(o.material!==lit&&o.material!==glow)o.material.dispose()}})
+parent=where
+hero=person(pos.x,pos.z,angle,look?[0xf12218,0x1c8275,0x2b64c2][look[1]]:0xe9b257,look?[0x18234b,0x553b36,0xe54236][look[0]]:0xb04027,1,'ward',look)
+p=hero.root.position
+}
+function renderChoices(){
+$('clothes').replaceChildren()
+labels.forEach((row,i)=>{
+let section=document.createElement('section')
+row.forEach((name,j)=>{
+let b=document.createElement('button');b.disabled=!allowed(i,j);b.textContent=(b.disabled?'🔒 ':'')+name;b.setAttribute('aria-pressed',draft[i]===j)
+b.onclick=()=>{draft[i]=j;changeModel(draft,flat,new V(1.98,0,-.14),0);renderChoices();crunch(.25)}
+section.append(b)
+})
+$('clothes').append(section)
+})
+let locked=badges.filter((v,i)=>!allowed(i,2));$('unlockInfo').textContent=locked.length?'Новые вещи за награды · «'+locked.join('», «')+'».':'Все вещи открыты!'
+}
+function closet(){
+unlock();keys={};joy=[0,0];dressing=true;draft=outfit.slice();origin.copy(p)
+document.body.classList.add('dressing')
+changeModel(draft,flat,new V(1.98,0,-.14),0);renderChoices()
+}
+function putOn(){
+outfit=draft.slice();ready=true
+try{localStorage.setItem('fiveMinutes.wear',JSON.stringify(outfit))}catch{}
+closeWardrobe()
+}
+function closeWardrobe(){
+dressing=false;document.body.classList.remove('dressing');keys={}
+changeModel(ready?outfit:null,flat,origin,0);homeAngle=0
+}
+function outdoors(){
+unlock()
+if(!ready){closet();return}
+indoors=false;document.body.classList.remove('indoor')
+changeModel(outfit,scene,new V(-9.47,0,-8.36),0)
+air=false;vy=0;keys={};joy=[0,0];angle=0;yaw=pi+.23;pitch=.42;offset=0;arm=1.45;until=0;started=0;camera(1);crunch()
+}
+function comeHome(){
+endLook();indoors=true;ready=false;keys={};joy=[0,0];until=0
+document.body.classList.add('indoor')
+if(speaker)speaker.stop()
+if(audio)for(let b of [radio,garage]){b.gain.cancelScheduledValues(audio.currentTime);b.gain.value=0}
+changeModel(null,flat,new V(2.45,0,-.21),0);homeAngle=0
+}
+$('change').onclick=closet;$('street').onclick=outdoors;$('wear').onclick=putOn;$('leaveFlat').onclick=()=>{putOn();outdoors()}
+function homeKey(k){
+if(dressing){if(k==='Escape')closeWardrobe();else if(k==='KeyE'||k==='Enter')putOn();return}
+if(k==='KeyE'){if(p.x>3&&p.z<-.48)outdoors();else closet()}
+}
+function roomFrame(dt){
+let aspect=innerWidth/innerHeight
+lens.aspect=aspect;lens.updateProjectionMatrix()
+if(dressing){
+let shift=aspect>.76?.52*aspect:aspect*.59
+lens.position.set(1.98+shift,1.36,aspect<.8?3.9:2.9)
+lens.lookAt(1.98+shift,.85,-.14)
+hero.root.rotation.y=.46*sin(t*1.9)
+}else{
+let x=+(!!(keys.KeyD||keys.ArrowRight))-+(!!(keys.KeyA||keys.ArrowLeft))+joy[0],z=+(!!(keys.KeyS||keys.ArrowDown))-+(!!(keys.KeyW||keys.ArrowUp))+joy[1],d=Math.hypot(x,z)
+if(d>.04){p.x=clamp(p.x+x*dt*2.65/Math.max(1,d),-4.98,4.96);p.z=clamp(p.z+z*dt*2.65/Math.max(1,d),p.x>3.18&&p.x<4.39?-2.19:-1.08,1.57);homeAngle=Math.atan2(x,z);step+=dt*9}
+hero.root.rotation.y+=Math.atan2(sin(homeAngle-hero.root.rotation.y),cos(homeAngle-hero.root.rotation.y))*Math.min(1,dt*17)
+for(let i=0;i<2;i++){hero.legs[i].rotation.x=d>.04?.51*sin(step+i*pi):0;hero.arms[i].rotation.x=-hero.legs[i].rotation.x}
+let center=p.x*clamp(1.22-aspect*.42,.2,1)
+lens.position.set(center,3.12,5.85)
+lens.lookAt(center,1,-.53)
+let door=p.x>3&&p.z<-.48
+$('indoorsHint').textContent=door?(ready?'E · Выйти во двор':'Сначала оденься · E к шкафу'):ready?'WASD · К двери справа     E · Переодеться':'WASD · По квартире     E · Выбрать одежду'
+$('street').textContent=ready?'Выйти во двор':'Собраться на улицу'
+$('change').hidden=!ready
+}
+hero.body.position.y=.009*sin(t*3)
+renderer.render(flat,lens)
+}
+if(indoors)comeHome();else changeModel(outfit,scene,p,pi)
 let last=performance.now()
-function frame(now){let dt=clamp((now-last)/1000,0,.055);last=now;t+=dt;if(miniGames.active){miniGames.frame(dt);requestAnimationFrame(frame);return}if(mode){duelFrame(dt);requestAnimationFrame(frame);return}
+function frame(now){let dt=clamp((now-last)/1000,0,.055);last=now;t+=dt;if(indoors){roomFrame(dt);requestAnimationFrame(frame);return}if(miniGames.active){miniGames.frame(dt);requestAnimationFrame(frame);return}if(mode){duelFrame(dt);requestAnimationFrame(frame);return}
 let down=(a,b)=>keys[a]||keys[b]?1:0,x=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')+joy[0],z=down('KeyS','ArrowDown')-down('KeyW','ArrowUp')+joy[1],len=Math.hypot(x,z),speed=down('ShiftLeft','ShiftRight')||Math.hypot(...joy)>.92?5.6:3.04,moving=false;
 ﻿let lateral=x;x=x*cos(yaw)+z*sin(yaw);z=z*cos(yaw)-lateral*sin(yaw)
 seatedNow=false
