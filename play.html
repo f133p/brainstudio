@@ -1,0 +1,18 @@
+<!doctype html><html lang="ru"><meta charset=utf-8><meta http-equiv="Content-Security-Policy" content="default-src 'self' https://cdn.emulatorjs.org data: blob:; script-src 'self' https://cdn.emulatorjs.org blob: 'unsafe-inline' 'unsafe-eval'; style-src 'self' https://cdn.emulatorjs.org 'unsafe-inline'; connect-src 'self' https://cdn.emulatorjs.org data: blob:"><style>body{margin:0;background:#121424;color:#ffe699;font:16px system-ui}#screen{height:100vh;width:100vw}</style><div id="screen"><div id="game"></div></div><script>
+window.addEventListener('message',evt=>{
+if(evt.source!==parent||evt.origin!==location.origin||(!(evt.data instanceof File))||window.EJS_gameUrl)return
+window.EJS_player='#game'
+window.EJS_core='genesis_plus_gx'
+window.EJS_gameUrl=evt.data
+window.EJS_pathtodata='https://cdn.emulatorjs.org/4.2.3/data/'
+window.EJS_startOnLoaded=true
+window.EJS_threads=false
+window.EJS_volume=.35
+window.EJS_disableAutoLang=false
+window.EJS_DEBUG_XX=false
+window.EJS_onGameStart=()=>{window.focus();parent.postMessage('playing',location.origin)}
+let script=document.createElement('script');script.onerror=()=>parent.postMessage('error',location.origin);script.src=window.EJS_pathtodata+'loader.js';document.body.appendChild(script)
+})
+window.addEventListener('keydown',e=>{if(e.code==='Escape'){e.stopImmediatePropagation();parent.postMessage('off',location.origin)}},true)
+</script></html>
+

@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Ещё пять минут! · Зимний двор</title>
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Ещё пять минут! · Зимний двор · 0.8.2</title>
 <style>
 body{margin:0;overflow:hidden;background:#939ccd;font:600 15px system-ui;color:white;user-select:none;touch-action:none}canvas{display:block}#clock,#help,#hint,button,#pad{position:fixed;border-radius:30px;background:#101932dc;box-shadow:0 4px 16px #15234420;border:1px solid #ffffff28;padding:10px 18px;color:white;font:inherit}
 #clock{top:18px;left:18px;font-size:21px;font-weight:700;display:flex;align-items:center;gap:10px;font-variant-numeric:tabular-nums}i{display:block;border:3px solid #ffc34c;border-radius:50%;width:17px;height:17px;position:relative}i:after{content:"";position:absolute;border-left:2px solid #ffc34c;border-bottom:2px solid #ffc34c;width:5px;height:6px;left:7px;top:2px;transform:skewY(28deg)}
@@ -93,9 +93,33 @@ body.looking,body.looking *{cursor:none!important}
 </style>
 <div id="flat">
 <div id="where"><span>16:40</span>Дома · 31 декабря</div>
-<div id="doors"><div id="indoorsHint"></div><button id="change">К шкафу</button> <button class="sun" id="street">Выйти во двор</button></div>
+<div id="doors"><div id="indoorsHint"></div><button id="crt">Приставка</button><button id="interact" hidden></button><button id="change">К шкафу</button> <button class="sun" id="street">Выйти во двор</button></div>
 <div id="closetUI"><h2>Что надеть?</h2><small>На улице −8 °C. Варежки на резинке!</small><div id="clothes"></div><small id="unlockInfo"></small><footer><button id="wear">Надеть</button><button class="sun" id="leaveFlat">Во двор →</button></footer></div>
 </div>
+<style>
+#retro[hidden],#retro [hidden],.busy #fun,.duel #fun,.indoor #fun,.dressing #crt,.dressing #interact{display:none!important}
+#fun{position:fixed;bottom:16px;left:16px;display:flex;gap:5px}
+#fun button,#retro button{position:static;font-size:13px;padding:9px 14px}
+#retro{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:#110d19ce;backdrop-filter:blur(6px)}
+#telly{width:min(88vw,98vh,830px);background:linear-gradient(#504950,#282530);padding:14px;border:4px ridge #695f60;border-radius:25px;box-shadow:0 25px 70px #130e1f}
+#tube{aspect-ratio:4/3;background:radial-gradient(#204258,#0c1529);overflow:hidden;border-radius:9%/12%;border:7px solid #151322;display:grid;place-items:center;position:relative}
+#tube iframe{position:absolute;width:100%;height:100%;inset:0;border:none}
+#insert{text-align:center;width:88%}#insert strong{display:block;font:900 clamp(22px,5vw,47px) monospace;color:#ffe397;letter-spacing:1px;text-shadow:3px 4px #ad485e}
+#insert p{font:600 14px system-ui;line-height:1.5}
+#retro #load,#retro #again{background:#ffd283;color:#2a1526}
+#retro footer{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-top:8px;font-size:12px;flex-wrap:wrap}
+#retro footer em{color:#ffdac4;font:italic 900 15px system-ui}
+#retro footer em:before{content:"● ";color:#ff5353}
+#flat #interact{background:#346568}
+#flat #crt{background:#5a3544}
+#doors{bottom:2%}#doors button{margin:2px}#doors div{width:fit-content;margin:0 auto 7px}
+@media(max-width:1050px){#fun{bottom:66px}#hint{bottom:118px}}
+@media(max-width:720px),(pointer:coarse){#fun{bottom:6px;left:50%;transform:translateX(-50%)}#fun button{white-space:nowrap;font-size:11px;padding:6px 9px}#doors{bottom:135px}#hint{bottom:161px}#retro footer{font-size:10px}#telly{padding:7px}#doors div{white-space:normal;max-width:88vw}}
+</style>
+<div id="fun"><button id="pack">F · Слепить</button><button id="wings">G · Ангел</button></div>
+<div id="retro" hidden><div id="telly"><div id="tube"><div id="insert"><strong>16 BIT</strong><p id="cartMsg">Вставь свой картридж<br>для Mega Drive / Genesis</p> <button id="load">Выбрать файл</button> <button id="again" hidden>Играть снова</button><p>.bin · .gen · .md · .smd</p></div></div>
+<footer><em>ВИДЕО · 1</em><span id="crtStatus">Файл остаётся в браузере</span><button id="eject" hidden>Сменить</button><button id="power">В квартиру · Esc</button></footer></div>
+<input type="file" hidden id="cartFile" accept=".md,.gen,.bin,.smd"></div>
 <script>/*The MIT License
 
 Copyright © 2010-2023 three.js authors
@@ -191,7 +215,7 @@ let grid=new T.PlaneGeometry(76,76,238,238).rotateX(-pi/2).toNonIndexed(),pos=gr
 for(let i=0;i<pos.count;i+=3){let x=pos.getX(i),z=pos.getZ(i),t=Math.min(...path.map(p=>dist(x,z,p))),c=new T.Color(snow).multiplyScalar(rr(.94,1.03)*(t<rr(.54,1.04)?.83:1));for(let j=i;j<i+3;j++){let X=pos.getX(j),Z=pos.getZ(j);pos.setY(j,.011*sin(X*13+Z*47)+.009*cos(X*61-Z*11));cols.push(c.r,c.g,c.b)}}
 grid.setAttribute('color',new T.Float32BufferAttribute(cols,3));grid.computeVertexNormals();let ground=new T.Mesh(grid,lit);ground.receiveShadow=true;scene.add(ground);
 parent=group();for(let p of path)for(let j=0;j<100;j++){let u=rnd();I(p[0]+(p[2]-p[0])*u+rr(-1,1),.016,p[1]+(p[3]-p[1])*u+rr(-1,1),rr(.035,.09),.009,rr(.07,.15),pick([0x96a4dc,0xa3b3e8,0xadbbf1])).rotation.y=rr(-1,1)}
-for(let i=0;i<460;i++){let x=rr(-22,22),z=rr(-20,18);if(Math.abs(x)<17&&z<15&&z>-15)continue;D(x,-.21,z,rr(.6,2.2),rr(.3,.98),rr(.6,1.9),snow)}
+const pathSnow=bake(parent,false).children[0];parent=group(0,0,0,0,scene);for(let i=0;i<460;i++){let x=rr(-22,22),z=rr(-20,18);if(Math.abs(x)<17&&z<15&&z>-15)continue;D(x,-.21,z,rr(.6,2.2),rr(.3,.98),rr(.6,1.9),snow)}
 bake(parent,false);parent=scene;
 ﻿// A seamless twilight panorama painted directly onto the inside of the sky dome.
 function twilight(){
@@ -206,7 +230,7 @@ let m=a.createRadialGradient(1120,542,14,1120,542,82);m.addColorStop(0,'#ffeccb7
 let tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;tx.wrapS=T.RepeatWrapping
 let dome=new T.Mesh(new T.SphereGeometry(125,64,48),new T.MeshBasicMaterial({side:T.BackSide,map:tx,fog:false,depthWrite:false}));dome.renderOrder=-5;scene.add(dome);return dome}
 const dome=twilight()
-const field=new T.Mesh(new T.PlaneGeometry(212,212),new T.MeshBasicMaterial({color:0xa6add7}));field.rotation.x=-pi/2;field.position.y=-.064;scene.add(field)
+const field=new T.Mesh(new T.PlaneGeometry(212,212),new T.MeshBasicMaterial({color:0xa6add7}));field.rotation.x=-pi/2;field.position.y=-.21;scene.add(field)
 const distant=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
 parent=group()
 for(let row=0;row<2;row++){
@@ -272,7 +296,7 @@ for(let i=0;i<3;i++){let x=10.25+i*3.84;solid(x,-17.3,3.82,5,-.04,()=>{let c=[0x
 B(0,1.21,2.6,.04,2.4,.03,ink);B(0,2.44,2.6,3.56,.083,.04,ink);for(let j=0;j<21;j++)I(rr(-1.55,1.55),rr(.12,2.32),2.604,.04,rr(.02,.09),.012,0x714f47)})}
 function birch(x,z,s){solid(x,z,.33,.33,0,g=>{g.scale.setScalar(s);C(0,2.7,0,.155,5.4,.155,0xe3d9d0);for(let i=0;i<20;i++)I(rr(-.09,.09),rr(0,5.4),.128,rr(.04,.12),rr(.04,.2),.033,ink)
 for(let i=0;i<10;i++){let a=i*2.4,X=cos(a)*rr(1,2),Z=sin(a)*rr(1,2),y=rr(1.7,4.9);rod(0,y,0,X,y+1.8,Z,.056,0x514656);rod(.5*X,y+.9,.5*Z,X*.61,y+2.6,Z,.034,ink);rod(X,y+1.8,Z,X*1.5,y+2.45,Z,.024,ink)}D(0,0,0,.7,.23,.61,snow)},true)}
-for(let p of [[-5.46,6.42],[7.6,7.6],[.7,-13],[14.35,-5.5],[-16.85,.75],[-10,8],[12,8],[-8,15],[10,15]])birch(...p,1.14)
+for(let p of [[-5.46,6.42],[7.6,7.6],[.7,-13],[14.35,-5.5],[-16.85,.75],[-15.6,10.4],[12,8],[-8,15],[10,15]])birch(...p,1.14)
 for(let i=0;i<20;i++)birch(rr(-14,18),rr(-24,-21),rr(.96,1.64))
 function lamp(x,z){solid(x,z,.24,.24,0,()=>{C(0,2.3,0,.064,4.6,.064,ink);C(0,.6,0,.096,1.2,.096,steel);rod(0,4.45,0,.74,4.72,0,.054,ink);C(.72,4.62,0,.35,.16,.35,ink);D(.72,4.5,0,.28,.1,.28,0xffee9e,glow)},true);heat(x+.72,3.96,z,43,8);halo(x+.72,4.4,z,3.8)}
 lamp(2,-10.6);lamp(13,3);lamp(-9.8,2);lamp(3.58,.62)
@@ -406,7 +430,158 @@ if(rnd()<.7)I(0,.19,.015,r*.32,.189,r*.51,white).rotation.x=.33})}}
 obj(cone,0,4.82,0,.3,.87,.3,0x255548);obj(cone,0,5.09,0,.159,.4,.159,snow)
 })
 
-solid(-11,5,.76,.76,0,()=>{D(0,.44,0,.6,.59,.6,white);D(0,1.14,0,.435,.438,.435,white);D(0,1.72,0,.33,.33,.33,white);C(0,2.06,0,.242,.32,.242,blue);for(let j of [-1,1]){I(j*.123,1.76,.29,.04,.04,.04,ink);rod(j*.28,1.15,0,j*.82,1.52,0,.037,wood)}obj(cone,0,1.65,.39,.06,.27,.06,0xff6a18).rotation.x=pi/2;C(0,1.47,0,.329,.14,.329,red)})
+// Courtyard snowman. Only attached parts take part in ray tests.
+const frosty=(()=>{
+const x=-11,z=5,parts=[],loose=[],targets=[]
+let levels=3,kick=null,run=0,clock=0,lastHit=-10,second=null,building=-1
+const range=()=>Math.hypot(p.x-x,p.z-z)
+function piece(level,a,h,b,r,draw){
+  const g=group(x+a,h,z+b,0,scene)
+  parent=g;draw();bake(g,false);parent=scene
+  parts.push({level,g,r,home:g.position.clone()})
+}
+piece(1,0,.44,0,.5,()=>D(0,0,0,.6,.59,.6,white))
+piece(2,0,1.14,0,.4,()=>{
+  D(0,0,0,.435,.438,.435,white)
+  for(let i=-1;i<=1;i++)D(0,i*.157,i?.391:.427,.043,.043,.039,ink)
+  C(0,.291,0,.346,.142,.338,red)
+  B(-.183,.147,.333,.139,.387,.078,red).rotation.z=-.27
+  B(-.224,.03,.338,.15,.066,.084,0xffbe5c)
+})
+for(let a of [-1,1])piece(2,a*.558,1.34,0,.065,()=>{
+  rod(-a*.27,-.19,0,a*.29,.19,0,.04,wood)
+  rod(a*.102,.066,0,a*.162,.264,.035,.022,wood)
+})
+piece(3,0,1.72,0,.3,()=>{
+  D(0,0,0,.337,.337,.337,white)
+  for(let a of [-1,1])I(a*.124,.051,.29,.041,.041,.041,ink)
+  for(let j=-2;j<=2;j++)I(j*.062,-.125+j*j*.014,.301,.022,.022,.022,ink)
+})
+piece(3,0,1.695,.401,.051,()=>{obj(cone,0,0,0,.067,.31,.067,0xff7313).rotation.x=pi/2})
+piece(3,0,2.083,0,.174,()=>{
+  C(0,0,0,.246,.312,.246,blue)
+  C(0,-.153,0,.265,.036,.265,0x72b5cf)
+  C(0,.15,0,.243,.024,.243,0x5997b7)
+  for(let s of [-1,1])rod(s*.239,0,0,s*.166,.227,0,.013,steel)
+  rod(-.166,.227,0,.166,.227,0,.014,steel)
+})
+function sync(){
+  targets.length=0
+  for(let o of parts)if(o.level<=levels){o.g.updateMatrixWorld(true);targets.push(o.g)}
+}
+sync()
+const snowMat8=new T.MeshLambertMaterial({color:0xe1ebff,flatShading:true})
+const debris=Array.from({length:84},()=>{let g=new T.Mesh(ico,snowMat8);g.visible=false;scene.add(g);return {g}})
+function fling(o,dir,energy,speed){
+  let a=dir+(Math.random()-.5)*(o.home?1.3:3.7)
+  o.v=new V(sin(a)*speed*energy,(1.32+Math.random()*2.8)*energy,cos(a)*speed*energy)
+  o.spin=new V(6*Math.random()+2,Math.random()*8-4,Math.random()*10-5)
+  o.age=0;o.g.visible=true;loose.push(o)
+}
+function breakOne(dir,energy){
+  if(!levels||building>=0)return
+  let n=levels--;lastHit=clock;sync()
+  for(let o of parts)if(o.level===n){
+    if(o.r>.25)o.g.visible=false
+    else fling(o,dir,energy,2+Math.random()*1.8)
+  }
+  let num=[0,34,28,22][n],start=[0,50,22,0][n]
+  for(let j=0;j<num;j++){
+    let o=debris[start+j],g=o.g,a=Math.random()*pi*2,r=Math.random()*.3
+    o.r=(j<5?.163:.036+Math.random()*.073)*(1.32-.14*n)
+    g.scale.set(o.r*1.15,o.r,o.r*1.08)
+    g.position.set(x+sin(a)*r,[0,.43,1.13,1.74][n]+Math.random()*.36-.18,z+cos(a)*r)
+    fling(o,dir,energy,(j<5?1:1.65)+Math.random()*2.14)
+  }
+  crunch(1.45);if(audio&&!muted){
+    tone(142,66,.19,.092)
+    if(n===3)for(let k of [463,747,956])tone(k,k*.96,.53,.038,.42)
+  }
+  if(!levels)funHint('Осталось только ведро!')
+}
+function start(big){
+  if(!levels||kick||second||building>=0||air||angel>=0||packing||ride>=0||range()>1.58)return
+  let dir=Math.atan2(x-p.x,z-p.z)
+  kick={big,dir,start:clock,struck:false,from:p.clone()}
+  angle=dir;run=0;until=0
+}
+function approach(dt,len,speed){
+  if(kick||building>=0)return
+  let r=range(),toward=cos(angle-Math.atan2(x-p.x,z-p.z))
+  if(len>.4&&speed>5&&!air&&angel<0&&ride<0&&!packing){
+    run=(r>2.6||toward>.45)?run+dt*speed:0
+    if(r<1.39&&toward>.6&&run>1.14)start(true)
+  }else run=0
+}
+function pushOut(){
+  if(!levels)return
+  let d=range()
+  if(d<.92){p.x=x+.92*(d?(p.x-x)/d:1);p.z=z+.92*(d?(p.z-z)/d:0)}
+}
+function prompt(){
+  if(kick||second||building>=0||packing||angel>=0)return null
+  let d=range()
+  if(!levels&&d<2.35&&clock-lastHit>.82)return 'Слепить снеговика заново'
+  if(levels&&d<1.58)return 'Пнуть снеговика'
+  return null
+}
+function use(){
+  if(levels){start(false);return}
+  building=clock;until=0;run=0;crunch()
+  for(let o of loose)o.origin=o.g.position.clone()
+}
+function ballHit(mesh,v){
+  if(!targets.includes(mesh.parent))return false
+  breakOne(Math.atan2(v.x,v.z),.85)
+  return true
+}
+function update(dt){
+  clock+=dt
+  if(second&&clock>=second.when){breakOne(second.dir,1.02);second=null}
+  if(kick){
+    let k=kick,u=clamp((clock-k.start)/.61,0,1),hit=.405
+    let swing=u<hit?sin(u/hit*pi/2)**3:cos((u-hit)/(1-hit)*pi/2)**2
+    let pre=u<hit?sin(u/hit*pi):0
+    let dist=Math.hypot(k.from.x-x,k.from.z-z)
+    let d=dist-(dist-.96)*clamp(u/hit,0,1)+.16*(1-swing)*Math.min(1,u/hit)
+    p.x=x-sin(k.dir)*d;p.z=z-cos(k.dir)*d
+    hero.root.rotation.y=k.dir;hero.body.rotation.x=.21*pre-.29*swing
+    hero.legs[1].rotation.x=.66*pre-(k.big?1.92:1.61)*swing
+    hero.legs[0].rotation.x=.16*swing
+    hero.arms[0].rotation.x=-.97*swing;hero.arms[1].rotation.x=.92*swing
+    if(u>=hit&&!k.struck){
+      k.struck=true
+      if(levels){breakOne(k.dir,k.big?1.31:1);if(k.big&&levels)second={when:clock+.185,dir:k.dir}}
+    }
+    if(u>=1)kick=null
+  }
+  if(building>=0){
+    let u=clamp((clock-building)/1.32,0,1)
+    hero.body.rotation.x=.67*sin(pi*u);hero.body.position.y=-.18*sin(pi*u)
+    for(let a of hero.arms)a.rotation.x=-sin(u*pi)*1.28
+    for(let o of loose){let k=clamp(u*3,0,1);o.g.position.copy(o.origin).lerp(new V(x,.12,z),k);o.g.visible=k<1}
+    for(let o of parts){
+      let k=clamp((u-.21-(o.level-1)*.24)/.29,0,1)
+      o.g.visible=k>0;o.g.scale.setScalar(k+.14*sin(pi*k));o.g.rotation.set(0,0,0)
+      o.g.position.copy(o.home);o.g.position.y*=k
+    }
+    if(u===1){loose.length=0;building=-1;levels=3;sync();pushOut();crunch();funHint('Как новенький!')}
+    return
+  }
+  for(let o of loose){
+    if(o.age>2.8)continue
+    let g=o.g;o.age+=dt;o.v.y-=12*dt;g.position.addScaledVector(o.v,dt)
+    if(g.position.y<o.r){
+      g.position.y=o.r
+      o.v.y=Math.abs(o.v.y)>.68?-o.v.y*.29:0
+      o.v.x*=.69;o.v.z*=.69;o.spin.multiplyScalar(.62)
+      if(!o.v.y&&o.home){g.rotation.x=pi/2;g.rotation.z=0}
+    }
+    g.rotation.x+=dt*o.spin.x;g.rotation.y+=dt*o.spin.y;g.rotation.z+=dt*o.spin.z
+  }
+}
+return {targets,prompt,use,approach,pushOut,update,ballHit,get busy(){return !!kick||building>=0},get standing(){return levels>0},stop(){kick=second=null;run=0}}
+})()
 const flakes=new Float32Array(3300);for(let j=0;j<flakes.length;j++)flakes[j]=j%3===1?rr(0,11):rr(-26,26)
 let fg=new T.BufferGeometry();fg.setAttribute('position',new T.BufferAttribute(flakes,3));let flurry=new T.Points(fg,new T.PointsMaterial({color:0xffffff,size:.041,transparent:true,opacity:.67,depthWrite:false}));scene.add(flurry)
 const tracks=new T.InstancedMesh(cube,new T.MeshBasicMaterial({color:0x8896cd}),130),dummy=new T.Object3D();scene.add(tracks);tracks.frustumCulled=false;let mark=0;tracks.count=0
@@ -678,7 +853,7 @@ if(mode==='join'){unlock();createPeer(invitation,false);return}
 if(net){if(net.host&&(mode==='lobby'||mode==='done'))startTogether();return}
 if(mode==='intro'||mode==='done')beginMatch()
 }
-$('quick').onclick=()=>{unlock();if(!mode&&ride<0&&!air)enterMatch()}
+$('quick').onclick=()=>{unlock();if(!mode&&ride<0&&!air&&angel<0&&!frosty.busy)enterMatch()}
 $('online').onclick=hostRoom
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('roomLink').value);$('copy').textContent='Ссылка скопирована'}catch{$('roomLink').select();$('copy').textContent='Нажми Ctrl+C'}}
 $('roomLink').onclick=()=>$('roomLink').select()
@@ -694,7 +869,7 @@ const walls=[[-2.65,2.22,1.94],[2.65,2.22,1.94],[2.65,-2.22,1.94],[-2.65,-2.22,1
 function ring(radius,color){let o=new T.Mesh(new T.RingGeometry(radius-.062,radius,40),new T.MeshBasicMaterial({color,side:T.DoubleSide}));o.rotation.x=-pi/2;arena.add(o);return o}
 function makeArena(){
 arena=new T.Scene();arena.background=new T.Color(0x9faadb);arena.fog=new T.FogExp2(0x9d9ecb,.015)
-arena.add(ground.clone(),new T.HemisphereLight(0xe1eaff,0xe5c3e2,1.53))
+arena.add(Object.assign(new T.Mesh(grid,lit),{receiveShadow:true}),new T.HemisphereLight(0xe1eaff,0xe5c3e2,1.53))
 const key=new T.DirectionalLight(0xffe0bf,1.68);key.position.set(-7,14,-6);key.castShadow=true;Object.assign(key.shadow.camera,{left:-14,right:14,bottom:-14,top:14,near:.1,far:42});key.shadow.mapSize.set(1024,1024);key.shadow.bias=-.0004;key.shadow.normalBias=.024;arena.add(key)
 stageSnow=flurry.clone();arena.add(stageSnow)
 const building=cameraBlocks.find(g=>g.position.x===-10&&g.position.z===-12).clone();building.position.set(-2,0,-10);building.rotation.y=.035;arena.add(building)
@@ -841,7 +1016,7 @@ projectArena();renderer.render(arena,arenaCamera)
 
 let t=0,angle=pi,keys={},step=0,stride=0,joy=[0,0],ride=-1,message='',until=0,focus=null,started=0;
 ﻿let air=false,vy=0,slide='',seatedNow=false
-function reset(){offset=yaw=0;pitch=.407;air=false;vy=0;p.set(0,0,5.8);angle=pi;ride=-1;keys={};started=0;until=0;camera(1)}
+function reset(){frosty.stop();offset=yaw=0;pitch=.407;air=false;vy=0;p.set(0,0,5.8);angle=pi;ride=-1;keys={};started=0;until=0;camera(1)}
 const miniGames=(()=>{
 const board=$('field'),c=board.getContext('2d'),navy='#192945',gold='#ffd36b',cream='#fff7dc',ice='#dfedff',red='#ef503e',pine='#206260'
 c.scale(2,2)
@@ -862,7 +1037,7 @@ function panel(h,p,label,tag){
 playing=false;$('panel').hidden=false;$('title2').textContent=h;$('story2').textContent=p;$('tag').textContent=tag
 $('go').textContent=label;$('go').hidden=!label;$('choices').hidden=!!label;$('out').hidden=true;$('tap').hidden=true}
 function open(n=0){
-if(mode||air||ride>=0)return
+if(mode||air||ride>=0||angel>=0||frosty.busy)return
 unlock();endLook();keys={};joy=[0,0];until=0;active=true;playing=false;id=n;clock=toastTime=touch=0
 if(speaker)speaker.stop()
 if(audio)for(let b of [radio,garage]){b.gain.cancelScheduledValues(audio.currentTime);b.gain.value=0}
@@ -1194,18 +1369,20 @@ parent=group(17.93,2.78,-14.70,-.04,scene)
 for(let i=-2;i<=2;i++){let h=.49+.17*cos(i*4);obj(cone,i*.605,-h/2,.018,.097,h,.094,0xbde7ff,glow).rotation.z=pi}
 bake(parent);parent=scene
 const spots=[[-9.8,-10.37,'Подняться домой',null,'flat'],[17.15,-13.23,'Сбить сосульки',null,'icequest'],[7.3,3.55,'Скатиться по льду',null,'ice'],[10.02,-2.87,'Подняться по ступеням и съехать',null,'stairs'],[-7.36,.69,'Залезть по лестнице и съехать',null,'metal'],[-6.9,-11.22,'Помочь бабушкам · Снегирь на обеде','— Привет! Только шапку не снимай!','cold'],[11,-10.6,'Заглянуть под капот','— Дядь Коль, вас домой зовут!   — Уже иду!','ok'],[-1.53,-2.3,'Сыграть в снежки','— Чур, я за крепостью!','fort'],[1,-.94,'Сыграть в снежки','— Давай с нами!','here'],[4.04,5.95,'Гонка на санках',null,'sled']]
-function near(){focus=null;if(air)return;
+function near(){focus=null;if(air||frosty.busy)return;
+let snowmanPrompt=frosty.prompt()
+if(snowmanPrompt){focus=[0,0,snowmanPrompt,null,'snowman'];return}
 if(p.distanceTo(evergreen)<3.15&&chosenToy()>=0){focus=[0,0,(pocket()>=0?'Повесить ':'Снять ')+toys[chosenToy()],null,'tree'];return}
 let best=2.2;for(let spot of spots){let d=Math.hypot(p.x-spot[0],p.z-spot[1]);if(d<best){best=d;focus=spot}}}
 let approach=new V()
-function action(){unlock();if(mode)return;if(ride>=0||air)return;near();if(!focus)return;if(focus[4]==='flat'){comeHome();return}let quest={icequest:4,sled:1,cold:2,ok:3}[focus[4]];if(quest){miniGames.open(quest);return}if(focus[4]==='tree'){decorate();return}if(['here','fort'].includes(focus[4])){enterMatch();return}if(focus[3]){message=focus[3];until=t+3;if(focus[4])speak(focus[4],1,focus[4]==='here'?1.13:focus[4]==='fort'?1.34:1,true)}else{ride=0;slide=focus[4];approach.copy(p);until=0}}
-function jump(){unlock();if(!air&&ride<0){air=true;vy=5.85;crunch(.56)}}
+function action(){if(angel>=0)return;unlock();if(mode)return;if(ride>=0||air)return;near();if(!focus)return;if(focus[4]==='snowman'){frosty.use();return}if(focus[4]==='flat'){comeHome();return}let quest={icequest:4,sled:1,cold:2,ok:3}[focus[4]];if(quest){miniGames.open(quest);return}if(focus[4]==='tree'){decorate();return}if(['here','fort'].includes(focus[4])){enterMatch();return}if(focus[3]){message=focus[3];until=t+3;if(focus[4])speak(focus[4],1,focus[4]==='here'?1.13:focus[4]==='fort'?1.34:1,true)}else{ride=0;slide=focus[4];approach.copy(p);until=0}}
+function jump(){if(angel>=0||frosty.busy)return;unlock();if(!air&&ride<0){air=true;vy=5.85;crunch(.56)}}
 $('jump').onclick=jump
-onkeydown=e=>{if(e.ctrlKey||e.altKey||e.metaKey||e.target.tagName==='INPUT')return;unlock();keys[e.code]=true;if(e.code==='Space')e.preventDefault();if(indoors){if(e.target.tagName==='BUTTON'&&e.code==='Enter')return;if(!e.repeat)homeKey(e.code);return}if(e.repeat)return;if(miniGames.active){if(e.code==='Enter')e.preventDefault();miniGames.input(e.code);return}if(mode){duelKey(e.code);return}if(e.code==='KeyR')reset();if(e.code==='KeyE')action();if(e.code==='Space')jump();if(e.code==='KeyH')started=0}
+onkeydown=e=>{if(!$("retro").hidden){if(e.code==="Escape")powerOff();return}if(angel>=0||frosty.busy)return;if(e.ctrlKey||e.altKey||e.metaKey||e.target.tagName==='INPUT')return;unlock();keys[e.code]=true;if(e.code==='Space')e.preventDefault();if(indoors){if(e.target.tagName==='BUTTON'&&e.code==='Enter')return;if(!e.repeat)homeKey(e.code);return}if(e.repeat)return;if(miniGames.active){if(e.code==='Enter')e.preventDefault();miniGames.input(e.code);return}if(mode){duelKey(e.code);return}if(e.code==='KeyF')packSnow();if(e.code==='KeyG')makeAngel();if(e.code==='KeyR')reset();if(e.code==='KeyE')action();if(e.code==='Space')jump();if(e.code==='KeyH')started=0}
 
 onkeyup=e=>keys[e.code]=false;onblur=()=>{keys={};joy=[0,0];if(audio)audio.suspend()};onfocus=()=>{if(audio&&!muted)audio.resume()}
 $('act').onclick=action;let pad=$('pad');pad.onpointerdown=e=>{unlock();pad.setPointerCapture(e.pointerId);pad.onpointermove(e)};pad.onpointermove=e=>{if(!pad.hasPointerCapture(e.pointerId))return;let r=pad.getBoundingClientRect(),x=e.clientX-r.left-56,z=e.clientY-r.top-56,k=Math.max(42,Math.hypot(x,z));joy=[x/k,z/k];$('stick').style.transform='translate('+joy[0]*35+'px,'+joy[1]*35+'px)'};pad.onlostpointercapture=()=>{joy=[0,0];$('stick').style.transform=''}
-function collide(){for(let k=0;k<3;k++){
+function collide(){frosty.pushOut();for(let k=0;k<3;k++){
 let tx=p.x-evergreen.x,tz=p.z-evergreen.z,d=Math.hypot(tx,tz)
 if(d<2.34){p.x=evergreen.x+tx*2.34/(d||1);p.z=evergreen.z+(d?tz/d:1)*2.34}
 p.x=clamp(p.x,-17.7,18.2);p.z=clamp(p.z,-14.1,16.8);p.z=Math.max(p.z,-11.08-(p.x+10)*.224)
@@ -1348,6 +1525,71 @@ let x=-5+i*.56,y=3.21-.23*Math.abs(sin(i*pi/6))
 D(x,y,-2.56,.048,.067,.052,[0xff4e44,0xffcf58,0x42e6b7,0x45abff][i%4],glow)
 if(i)rod(x-.56,3.21-.23*Math.abs(sin((i-1)*pi/6)),-2.56,x,y,-2.56,.012,ink)
 }
+// Kitchen and nursery are on the near side of the corridor.
+let roomSolids=[]
+function divider(x,z,w,d,h=.98){
+B(x,h/2,z,w,h,d,0xd58b62);B(x,h,z,w+.02,.065,d+.02,walnut)
+roomSolids.push([x,z,w,d])
+}
+for(let s of [-1,1]){
+divider(s*4.28,2.42,2.42,.15)
+divider(s*1.05,2.42,1.96,.15)
+divider(s*5.46,5.28,.14,5.78)
+divider(s*2.76,8.12,5.42,.13,.39)
+for(let z=0;z<12;z++)B(2.72*s,-.052,3.47+.408*z,5.44,.10,.405,s<0?(z%2?0xc78058:0xba704b):0xf5ce9a)
+}
+divider(0,5.28,.15,5.85)
+for(let i=0;i<9;i++)for(let j=0;j<9;j++)B(.34+i*.6,.004,2.81+j*.6,.588,.012,.588,(i+j)%2?0xf3c983:0xc98b63)
+at(-2.55,.02,5.6,0,g=>{g.rotation.x=-pi/2;rug(3.15,3.16)})
+// Bed, folded blanket, ball and school bag.
+B(-4.56,.31,5.7,1.3,.54,3.16,walnut);B(-4.56,.68,5.7,1.28,.25,3.11,linen)
+B(-4.56,.85,6.18,1.29,.18,2.17,0x38848c)
+for(let j=0;j<6;j++)B(-4.56,.953,5.35+.31*j,1.29,.02,.042,honey)
+D(-4.55,.91,4.61,.61,.21,.38,linen);D(-3.32,.23,6.85,.24,.24,.24,red)
+B(-.68,.35,6.97,.64,.69,.38,0x35527c);B(-.68,.29,7.17,.51,.39,.11,0x4777af)
+B(-.68,.46,7.24,.11,.09,.025,honey)
+roomSolids.push([-4.56,5.7,1.3,3.2],[-.68,6.97,.68,.45])
+// Console and CRT.
+at(-1.16,0,3.04,0,()=>{
+B(0,.34,0,1.86,.68,.93,walnut)
+B(0,.36,.48,1.73,.47,.04,ink)
+for(let i=0;i<9;i++)B(-.73+i*.115,.33,.53,.09,.36,.14,[blue,wine,honey][i%3])
+B(-.17,1.24,-.11,1.26,1.06,.78,0x282635)
+B(-.24,1.26,.292,1.01,.79,.055,0x111d36)
+for(let j=0;j<10;j++)B(-.24,.937+j*.069,.331,.91,.066,.03,j%2?0x42358f:0x3e3285,glow)
+for(let j=0;j<7;j++)B(-.57+.102*j,1.22+.073*sin(j),.365,.086,.11,.03,j%2?0xff6056:0xffdb72,glow)
+B(.61,.79,.15,.58,.18,.47,ink);B(.61,.956,.08,.33,.19,.066,0x161525);B(.61,.965,.118,.25,.105,.01,0xed8145)
+D(.78,.889,.3,.021,.014,.021,red,glow)
+rod(.55,.74,.37,.36,.08,.96,.016,ink)
+D(.36,.074,.98,.28,.076,.14,ink);for(let i=0;i<3;i++)D(.42+.06*i,.144,.98,.026,.016,.026,red)
+B(.224,.145,.98,.13,.013,.04,steel);B(.224,.146,.98,.04,.013,.13,steel)
+})
+roomSolids.push([-1.16,3.04,1.9,1.15])
+bulb(-2,2.9,5,0xffc87d,13,6);bulb(2.7,2.8,5,0xffe2a3,11,6)
+// Refrigerator, stove and enamel kettle.
+B(4.69,1.15,3.14,1.2,2.3,1.12,linen)
+for(let j of [.86,1.98]){B(4.69,j,3.73,1.17,j<1?1.63:.52,.08,0xffefd0);B(4.27,j,3.81,.063,.32,.089,steel)}
+for(let j=0;j<6;j++)B(4.53+j%3*.26,1.23+.23*(j%2),3.795,.14,.14,.04,[wine,blue,honey][j%3]).rotation.z=.21*j
+B(1.08,.57,3.18,1.63,1.12,1.1,linen);B(1.07,.51,3.743,1.35,.64,.045,ink)
+for(let x of [.69,1.48])for(let z of [2.92,3.43])C(x,1.158,z,.218,.044,.218,ink)
+D(.69,1.34,3.43,.242,.23,.242,red);C(.69,1.553,3.43,.14,.06,.14,ink)
+rod(.69,1.34,3.43,1.04,1.49,3.43,.068,red)
+for(let j=0;j<3;j++)rod(.48+.14*j,1.46,3.43,.48+.14*(j+1),1.46+sin((j+1)*pi/4)*.29,3.43,.023,ink)
+roomSolids.push([4.69,3.14,1.25,1.26],[1.08,3.18,1.65,1.19])
+for(let x of [2.17,3.82])for(let z of [5.66,6.64])B(x,.47,z,.11,.95,.11,walnut)
+B(3,.984,6.15,2.02,.11,1.32,linen)
+for(let i=0;i<9;i++)B(2.106+.22*i,1.045,6.15,.078,.012,1.31,0xca5a4f)
+for(let j=0;j<6;j++)B(3,1.054,5.598+.22*j,2,.009,.064,0xca5a4f)
+D(3,1.114,6.15,.449,.116,.36,linen)
+for(let i=0;i<7;i++)D(3+.25*sin(i*2.15),1.238+.075*(i%2),6.15+.19*cos(i*2.15),.131,.115,.13,0xff8019)
+C(3.72,1.228,6.03,.098,.32,.098,0x8fbbc4)
+roomSolids.push([3,6.15,2.01,1.33])
+// Tape deck in the living room.
+B(-4.96,1.09,-1.94,.74,.38,.28,ink)
+for(let s of [-1,1])D(-4.96+s*.232,1.09,-1.797,.124,.118,.026,steel)
+B(-4.96,1.09,-1.79,.184,.123,.036,honey)
+const tvDisplay=group(-1.7,0,-2.28,.12,flat)
+at(-1.7,0,-2.28,.12,()=>{B(-.103,1.29,.459,.871,.66,.027,0x181629)})
 bake(shell);parent=scene
 for(let [x,z,w,d] of [[-3.5,-2.07,4,2.35],[-1.7,-2.1,2,2],[2,-2.11,2.7,2],[4.94,-2.4,1.3,1.7]])shade(flat,w,d,x,z)
 let indoors=!invitation,dressing=false,ready=!!invitation
@@ -1399,7 +1641,7 @@ indoors=false;document.body.classList.remove('indoor')
 changeModel(outfit,scene,new V(-9.47,0,-8.36),0)
 air=false;vy=0;keys={};joy=[0,0];angle=0;yaw=pi+.23;pitch=.42;offset=0;arm=1.45;until=0;started=0;camera(1);crunch()
 }
-function comeHome(){
+function comeHome(){packing=0;flightBall=null;powderBall.visible=false;$('pack').textContent="F · Слепить";
 endLook();indoors=true;ready=false;keys={};joy=[0,0];until=0
 document.body.classList.add('indoor')
 if(speaker)speaker.stop()
@@ -1407,9 +1649,95 @@ if(audio)for(let b of [radio,garage]){b.gain.cancelScheduledValues(audio.current
 changeModel(null,flat,new V(2.45,0,-.21),0);homeAngle=0
 }
 $('change').onclick=closet;$('street').onclick=outdoors;$('wear').onclick=putOn;$('leaveFlat').onclick=()=>{putOn();outdoors()}
+let cart=null,playerFrame=null,opening=0
+function eject(){
+opening++;playerFrame?.remove();playerFrame=null
+$('insert').hidden=false;$('eject').hidden=true;$('again').hidden=!cart
+$('cartMsg').textContent=cart?.name||'Выбери свой картридж Mega Drive / Genesis'
+$('crtStatus').textContent='Локальная приставка'
+}
+function powerOff(){
+eject();$('retro').hidden=true;keys={};window.focus()
+if(audio&&!muted)audio.resume()
+}
+function boot(){
+eject();keys={};joy=[0,0]
+$('retro').hidden=false;if(!cart)return;$('insert').hidden=true;$('eject').hidden=false
+$('crtStatus').textContent='Включаем приставку…'
+if(audio)audio.suspend()
+const f=playerFrame=document.createElement('iframe')
+f.title='Mega Drive';f.allow='autoplay; gamepad; fullscreen'
+f.onload=()=>{if(f===playerFrame){f.contentWindow.postMessage(cart,location.origin);f.focus()}}
+f.src='play.html';$('tube').append(f)
+}
+addEventListener('message',e=>{
+if(e.origin!==location.origin||!playerFrame||e.source!==playerFrame.contentWindow)return
+if(e.data==='error'){eject();$('cartMsg').textContent='Не удалось загрузить эмулятор. Проверь подключение.';return}if(e.data==='off')powerOff()
+if(e.data==='playing'){$('crtStatus').textContent='Enter · Start   /   Стрелки   /   S X Z · A B C';playerFrame.focus()}
+})
+$('crt').onclick=boot;$('again').onclick=boot;$('power').onclick=powerOff;$('eject').onclick=eject
+$('load').onclick=()=>$('cartFile').click()
+$('cartFile').onchange=async e=>{
+let f=e.target.files[0];if(!f)return
+e.target.value=''
+let v=opening
+if(f.size>16777728){$('cartMsg').textContent='Картридж больше 16 МБ';return}
+let a=new Uint8Array(await f.arrayBuffer());if(v!==opening)return
+if(a.length%16384===512){
+let b=new Uint8Array(a.length-512)
+for(let j=0;j<b.length;j+=16384)for(let k=0;k<8192;k++){b[j+2*k]=a[j+8704+k];b[j+2*k+1]=a[j+512+k]}
+f=new File([b],f.name.replace(/\.smd$/i,'.bin'));a=b
+}
+if(String.fromCharCode(...a.slice(256,260))!=='SEGA'){$('cartMsg').textContent='Нужен картридж Mega Drive без ZIP';return}
+cart=f;boot()
+}
+
+let channel=0,homeMsg='',msgEnds=0,radioOn=false,tuneAt=0,melody=0
+function tell(s){homeMsg=s;msgEnds=t+2.1}
+function television(){
+channel=(channel+1)%3
+tvDisplay.visible=channel!==0;tvDisplay.clear()
+if(channel){parent=tvDisplay
+B(-.103,1.29,.49,.88,.664,.025,channel===1?0x4562ad:0x111120,glow)
+if(channel===1){D(.12,1.42,.51,.081,.079,.02,0xffdf72,glow)
+for(let j=0;j<3;j++)obj(cone,-.37+.13*j,1.19,.514,.142,.39,.022,0x185641,glow)
+B(-.103,1.024,.52,.88,.1,.025,white,glow)}
+bake(tvDisplay,false);parent=scene}
+tell(['Настроечная таблица','Прогноз на завтра. Опять снег!','Телевизор выключен'][channel])
+}
+function closestHome(){
+let list=[[-1.16,3.44,'Включить приставку',boot],[3.76,-2.1,ready?'Выйти во двор':'Собраться на улицу',outdoors],[2,-1.44,'Открыть шкаф',closet],[-1.7,-1.69,'Переключить телевизор',television],[-4.9,-1.5,radioOn?'Выключить кассету':'Включить кассету',()=>{radioOn=!radioOn;melody=0}],[3,6.1,'Взять мандарин',()=>{tell('Кожуру на батарею. Теперь пахнет праздником!');crunch(.43)}],[1,3.6,'Поставить чайник',()=>{tell('Закипел!');if(audio)tone(650,1450,1.4,.08)}],[4.69,3.72,'Заглянуть в холодильник',()=>tell('Холодец, горошек и записка «До вечера не трогать!»')]]
+return list.map(a=>[...a,Math.hypot(p.x-a[0],p.z-a[1])]).filter(a=>a[4]<1.91).sort((a,b)=>a[4]-b[4])[0]
+}
+function doHome(){unlock();let a=closestHome();if(a)a[3]();else tell('Подойди к предмету поближе')}
+$('interact').onclick=doHome
+function houseStep(x,z,d,dt){
+if(d>.04){
+for(let axis of ['x','z']){
+let prev=p[axis];p[axis]+=dt*3.17*(axis==='x'?x:z)/Math.max(1,d)
+p.x=clamp(p.x,-4.98,4.96);p.z=clamp(p.z,p.x>3.18&&p.x<4.39?-2.19:-1.08,7.64)
+if(roomSolids.some(([a,b,w,h])=>Math.abs(p.x-a)<w/2+.227&&Math.abs(p.z-b)<h/2+.227))p[axis]=prev
+}
+homeAngle=Math.atan2(x,z);step+=dt*9}
+}
+function houseView(aspect){
+let front=clamp((p.z-.32)/2.64,0,1)
+let center=p.x*clamp(1.19-aspect*.37,.25,1)
+let depth=p.z*.83+.13
+lens.position.set(center,4.02+front*2.82,depth+6.33-front*1.46)
+lens.lookAt(center,.69,depth-.2)
+let a=closestHome()
+$('where').lastChild.nodeValue=p.z>2.4?(p.x<0?'Детская':'Кухня'):p.z>.9?'Коридор':p.x<.9?'Гостиная':'Прихожая'
+$('indoorsHint').textContent=t<msgEnds?homeMsg:a?'E · '+a[2]:'WASD · Детская внизу слева, кухня справа'
+$('interact').hidden=!a||[closet,outdoors,boot].includes(a[3])
+if(a)$('interact').textContent=a[2]
+$('street').textContent=ready?'Выйти во двор':'Собраться на улицу'
+$('change').hidden=!ready
+if(radioOn&&audio&&t>tuneAt){let n=[330,392,494,587,523,494,392,294,330,370,440,494,440,370,294,247][melody++%16];tone(n,n,.49,.065);tone(n/2,n/2,.59,.043);tuneAt=t+.27}
+}
 function homeKey(k){
 if(dressing){if(k==='Escape')closeWardrobe();else if(k==='KeyE'||k==='Enter')putOn();return}
-if(k==='KeyE'){if(p.x>3&&p.z<-.48)outdoors();else closet()}
+if(k==='KeyE')doHome()
 }
 function roomFrame(dt){
 let aspect=innerWidth/innerHeight
@@ -1421,23 +1749,191 @@ lens.lookAt(1.98+shift,.85,-.14)
 hero.root.rotation.y=.46*sin(t*1.9)
 }else{
 let x=+(!!(keys.KeyD||keys.ArrowRight))-+(!!(keys.KeyA||keys.ArrowLeft))+joy[0],z=+(!!(keys.KeyS||keys.ArrowDown))-+(!!(keys.KeyW||keys.ArrowUp))+joy[1],d=Math.hypot(x,z)
-if(d>.04){p.x=clamp(p.x+x*dt*2.65/Math.max(1,d),-4.98,4.96);p.z=clamp(p.z+z*dt*2.65/Math.max(1,d),p.x>3.18&&p.x<4.39?-2.19:-1.08,1.57);homeAngle=Math.atan2(x,z);step+=dt*9}
+houseStep(x,z,d,dt)
 hero.root.rotation.y+=Math.atan2(sin(homeAngle-hero.root.rotation.y),cos(homeAngle-hero.root.rotation.y))*Math.min(1,dt*17)
 for(let i=0;i<2;i++){hero.legs[i].rotation.x=d>.04?.51*sin(step+i*pi):0;hero.arms[i].rotation.x=-hero.legs[i].rotation.x}
-let center=p.x*clamp(1.22-aspect*.42,.2,1)
-lens.position.set(center,3.12,5.85)
-lens.lookAt(center,1,-.53)
-let door=p.x>3&&p.z<-.48
-$('indoorsHint').textContent=door?(ready?'E · Выйти во двор':'Сначала оденься · E к шкафу'):ready?'WASD · К двери справа     E · Переодеться':'WASD · По квартире     E · Выбрать одежду'
-$('street').textContent=ready?'Выйти во двор':'Собраться на улицу'
-$('change').hidden=!ready
+houseView(aspect)
 }
 hero.body.position.y=.009*sin(t*3)
 renderer.render(flat,lens)
 }
+
+let packing=0,swipe=-1,flightBall=null,angel=-1,angelPose,stamps=[]
+const powderBall=new T.Mesh(orb,new T.MeshLambertMaterial({color:0xfcffff}))
+powderBall.scale.setScalar(.125);scene.add(powderBall);powderBall.visible=false
+const splats=[]
+function funHint(s){message=s;until=t+1.6}
+function packSnow(){if(frosty.busy)return;
+unlock()
+if(indoors||mode||miniGames.active||air||ride>=0||angel>=0||flightBall)return
+if(packing===0){packing=1;swipe=t;crunch(.65);return}
+if(packing===1)return
+let a=yaw+pi;angle=a;hero.root.rotation.y=a
+flightBall={x:p.x,y:1.17,z:p.z,age:0,dx:sin(a)*9,dz:cos(a)*9,dy:clamp(5-6*pitch,1,6)}
+packing=0;swipe=t;$('pack').textContent='F · Слепить'
+}
+function makeAngel(){if(frosty.busy)return;
+unlock()
+if(mode||indoors||miniGames.active||air||ride>=0||packing||flightBall||angel>=0)return
+if((frosty.standing&&Math.hypot(p.x+11,p.z-5)<1.72)||obstacles.some(o=>{let x=p.x-o.x,z=p.z-o.z;return Math.abs(x*o.c-z*o.s)<o.w+1.08&&Math.abs(z*o.c+x*o.s)<o.d+1.08})){funHint('Найди побольше свободного снега');return}
+angel=t;keys={};angle=yaw;hero.root.rotation.y=angle;crunch()
+angelPose={x:p.x,z:p.z,c:cos(angle),s:sin(angle),press:0,swing:0}
+}
+// Refine only occupied snow cells. The duel keeps the original uncut grid.
+const snowRelief=(()=>{
+ const surface=new T.BufferGeometry(), kept=new T.BufferAttribute(new Uint32Array(pos.count),1)
+ for(const [key,a] of Object.entries(grid.attributes))surface.setAttribute(key,a)
+ surface.setIndex(kept);kept.array.forEach((_,i)=>kept.array[i]=i)
+ ground.geometry=surface
+ const patch=new T.Mesh(new T.BufferGeometry(),lit)
+ patch.receiveShadow=true;patch.visible=false;scene.add(patch)
+ const grit=pathSnow.geometry.attributes.position,original=grit.array.slice()
+ let base,colors,active
+ function depth(mark,x,z){
+   let dx=x-mark.x,dz=z-mark.z
+   if(dx*dx+dz*dz>1.15)return 0
+   let u=Math.abs(dx*mark.c-dz*mark.s),v=dx*mark.s+dz*mark.c
+   // Project the head, coat and swept limb capsules into body-local space.
+   function sweep(x,z,start,end,length,radius){
+     let a=clamp(Math.atan2(x,z),start,end)
+     let l=clamp(x*sin(a)+z*cos(a),0,length)
+     return radius-Math.hypot(x-l*sin(a),z-l*cos(a))
+   }
+   let edge=Math.max(.276-Math.hypot(u,(v+.508)*.88),
+      .312-Math.hypot(u,(v+.005)*.77),
+      sweep(u-.276,v+.121,.60,.60+1.52*mark.swing,.418,.124),
+      sweep(u-.142,v-.296,.065,.065+.56*mark.swing,.406,.126))
+   return mark.press*(.077*T.MathUtils.smoothstep(edge,-.038,.075)+.025*T.MathUtils.smoothstep(edge,.04,.26))
+ }
+ function previous(x,z){
+   let d=0
+   for(const m of stamps)if(m!==angelPose)d=Math.max(d,depth(m,x,z))
+   return d
+ }
+ function prepare(){
+   let verts=[],rgb=[],indices=[],count=0
+   const n=8
+   for(let i=0;i<pos.count;i+=3){
+     let x=pos.getX(i),z=pos.getZ(i)
+     if(!stamps.some(m=>(m.x-x)**2+(m.z-z)**2<1.55**2)){
+       kept.array[count++]=i;kept.array[count++]=i+1;kept.array[count++]=i+2
+       continue
+     }
+     let start=verts.length/3
+     for(let j=0;j<=n;j++)for(let k=0;k<=n-j;k++){
+       for(let c=0;c<3;c++){
+         let a=i*3+c,b=pos.array
+         verts.push(((n-j-k)*b[a]+j*b[a+3]+k*b[a+6])/n)
+         rgb.push(cols[a])
+       }
+       if(j+k<n){
+         let h=start+k+j*(n+1)-j*(j-1)/2,next=h+n+1-j
+         indices.push(h,next,h+1)
+         if(j+k<n-1)indices.push(h+1,next,next+1)
+       }
+     }
+   }
+   surface.setDrawRange(0,count);kept.needsUpdate=true
+   patch.geometry.dispose()
+   let g=patch.geometry=new T.BufferGeometry()
+   g.setIndex(indices);g.setAttribute('position',new T.Float32BufferAttribute(verts,3))
+   g.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+   base=verts;colors=rgb;active=[]
+   for(let i=0;i<verts.length;i+=3){
+     let x=verts[i],z=verts[i+2]
+     if((angelPose.x-x)**2+(angelPose.z-z)**2<1.16)active.push([i,previous(x,z)])
+     else lower(i,previous(x,z))
+   }
+   grit.array.set(original)
+   patch.visible=true
+ }
+ function lower(i,d){
+   let a=patch.geometry.attributes
+   a.position.array[i+1]=base[i+1]-d
+   for(let j=i;j<i+3;j++)a.color.array[j]=colors[j]*(1-1.45*d)
+ }
+ function update(press,swing){
+   let m=angelPose
+   if(press<=0||m.press>=press&&m.swing>=swing)return
+   if(!m.press){stamps.push(m);if(stamps.length>8)stamps.shift();prepare()}
+   m.press=Math.max(press,m.press);m.swing=Math.max(m.swing,swing)
+   for(const [i,d] of active)lower(i,Math.max(d,depth(m,base[i],base[i+2])))
+   let g=patch.geometry
+   g.attributes.position.needsUpdate=g.attributes.color.needsUpdate=true
+   g.computeVertexNormals()
+   // Bury the old path flecks and footprints where the snow was compressed.
+   if(m.swing===1){
+     const size=ico.attributes.position.count
+     for(let i=0;i<grit.count;i+=size){
+       let x=grit.getX(i),z=grit.getZ(i)
+       if(stamps.some(s=>(s.x-x)**2+(s.z-z)**2<1.3)){
+         for(let j=i;j<i+size;j++){
+           x=grit.getX(j);z=grit.getZ(j)
+           if(Math.max(previous(x,z),depth(m,x,z))>0){
+             for(let k=i;k<i+size;k++)grit.setY(k,-.16)
+             break
+           }
+         }
+       }
+     }
+     grit.needsUpdate=true
+     for(let i=0;i<tracks.count;i++){
+       tracks.getMatrixAt(i,dummy.matrix)
+       let e=dummy.matrix.elements
+       if(depth(m,e[12],e[14])>0){e[13]=-.16;tracks.setMatrixAt(i,dummy.matrix)}
+     }
+     tracks.instanceMatrix.needsUpdate=true
+   }
+ }
+ return {update}
+})()
+function angelFrame(){
+ let u=clamp((t-angel)/2.85,0,1),lean=T.MathUtils.smoothstep(Math.min(u,1-u)*6,0,1)
+ let phase=clamp((u-1/6)*1.5,0,1),swing=(1-cos(phase*6*pi))/2
+ let b=hero.body
+ b.rotation.x=-lean*pi/2
+ b.position.set(0,lean*.185,lean*.79)
+ hero.root.children[1].visible=lean<.75
+ for(let j=0;j<2;j++){
+   let s=2*j-1
+   hero.arms[j].rotation.z=s*(.21+lean*(.39+1.52*swing))
+   hero.legs[j].rotation.z=s*lean*(.065+.56*swing)
+ }
+ snowRelief.update(T.MathUtils.smoothstep(u,.128,1/6),phase>=1/6?1:swing)
+ if(u===1){angel=-1;funHint('Снежный ангел!');crunch()}
+}
+$('pack').onclick=packSnow;$('wings').onclick=makeAngel
+function snowFrame(dt){
+if(angel>=0){angelFrame();return}
+if(packing===1){let u=clamp((t-swipe)/.61,0,1);hero.body.position.y-=.24*sin(u*pi);hero.body.rotation.x=.72*sin(u*pi)
+if(u===1){packing=2;$('pack').textContent='F · Бросить';funHint('Поверни камеру и нажми F')}}
+if(packing){
+hero.arms[1].rotation.x=-1.56;powderBall.visible=true
+hero.arms[1].updateWorldMatrix(true,false);powderBall.position.set(0,-.47,.128).applyMatrix4(hero.arms[1].matrixWorld)
+}
+if(!flightBall)return
+let f=flightBall;f.age+=dt
+hero.arms[1].rotation.x=-Math.max(0,2.72-f.age*8)
+let from=new V(f.x,f.y,f.z),v=new V(f.dx,f.dy,f.dz).multiplyScalar(dt);f.dy-=14*dt
+let cast=new T.Raycaster(from,v.clone().normalize(),0,v.length()+.03)
+let contact=cast.intersectObjects([...cameraBlocks,...frosty.targets],true)[0]
+if(contact&&frosty.ballHit(contact.object,v)){flightBall=null;powderBall.visible=false;return}
+let to=from.add(v);f.x=to.x;f.z=to.z;f.y=to.y;powderBall.position.copy(to)
+if(contact||to.y<.069){
+let normal=contact?contact.face.normal.clone().transformDirection(contact.object.matrixWorld):new V(0,1,0)
+if(normal.dot(v)>0)normal.negate()
+let center=contact?contact.point:to.setY(.032)
+let pile=group(center.x,center.y,center.z,0,scene)
+pile.quaternion.setFromUnitVectors(new V(0,1,0),normal)
+parent=pile;D(0,.01,0,.25,.063,.215,0xfaffff,glow)
+for(let j=0;j<11;j++){let a=j*2.4,r=.19+Math.random()*.19;I(r*sin(a),.018,r*cos(a),.054,.045,.052,white)}
+bake(pile,false);parent=scene;splats.push(pile)
+if(splats.length>32){let old=splats.shift();old.children.forEach(o=>o.geometry.dispose());scene.remove(old)}
+flightBall=null;powderBall.visible=false;crunch(.65)}
+}
 if(indoors)comeHome();else changeModel(outfit,scene,p,pi)
 let last=performance.now()
-function frame(now){let dt=clamp((now-last)/1000,0,.055);last=now;t+=dt;if(indoors){roomFrame(dt);requestAnimationFrame(frame);return}if(miniGames.active){miniGames.frame(dt);requestAnimationFrame(frame);return}if(mode){duelFrame(dt);requestAnimationFrame(frame);return}
+function frame(now){let dt=clamp((now-last)/1000,0,.055);last=now;if(!$('retro').hidden){requestAnimationFrame(frame);return}t+=dt;if(indoors){roomFrame(dt);requestAnimationFrame(frame);return}if(miniGames.active){miniGames.frame(dt);requestAnimationFrame(frame);return}if(mode){duelFrame(dt);requestAnimationFrame(frame);return}
 let down=(a,b)=>keys[a]||keys[b]?1:0,x=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')+joy[0],z=down('KeyS','ArrowDown')-down('KeyW','ArrowUp')+joy[1],len=Math.hypot(x,z),speed=down('ShiftLeft','ShiftRight')||Math.hypot(...joy)>.92?5.6:3.04,moving=false;
 ﻿let lateral=x;x=x*cos(yaw)+z*sin(yaw);z=z*cos(yaw)-lateral*sin(yaw)
 seatedNow=false
@@ -1465,7 +1961,7 @@ p.copy(slopePoint(v,.106*clamp((5.75-v)/3,0,1)+1.89*Math.max(0,1-u*1.213)**2));s
 if(ride>duration){ride=-1;seatedNow=false;p.y=0;collide();crunch(1.25)}}
 else{
 if(air){vy-=16.8*dt;p.y+=vy*dt;if(p.y<=0){air=false;p.y=0;print(p.x,p.z,angle);crunch(1.38);stride=0}}
-if(len>.05){let old=p.clone();angle=Math.atan2(x,z);p.x+=x*dt*speed/Math.max(1,len);p.z+=z*dt*speed/Math.max(1,len);collide();let delta=p.distanceTo(old);moving=delta>.0005&&!air;if(moving){stride+=delta;step+=delta*(speed>4?2.38:3.38);if(stride>(speed>4?1.32:.93)){print(p.x,p.z,angle);crunch();stride=0}}if(!started)started=t}}
+if(len>.05&&angel<0&&!frosty.busy){let old=p.clone();angle=Math.atan2(x,z);p.x+=x*dt*speed/Math.max(1,len);p.z+=z*dt*speed/Math.max(1,len);collide();let delta=p.distanceTo(old);moving=delta>.0005&&!air;if(moving){stride+=delta;step+=delta*(speed>4?2.38:3.38);if(stride>(speed>4?1.32:.93)){print(p.x,p.z,angle);crunch();stride=0}}if(!started)started=t}}
 hero.root.children[1].position.y=.041-(air?p.y:0)
 
 hero.root.rotation.y+=Math.atan2(sin(angle-hero.root.rotation.y),cos(angle-hero.root.rotation.y))*Math.min(dt*16,1)
@@ -1522,7 +2018,7 @@ ball.position.lerpVectors(handA,handB,u);ball.position.y+=[3.42,4.78,2.75,4.31][
 
 men[0].body.rotation.x=.3+.04*sin(t*3)
 for(let i=0;i<flakes.length;i+=3){flakes[i]+=.11*dt;flakes[i+1]-=dt*(.43+i%5*.1);if(flakes[i+1]<0){flakes[i+1]=10;flakes[i]=rr(-26,26)}}fg.attributes.position.needsUpdate=true;
-near();let info=ride>=0?'':until>t?message:focus?'E  ·  '+focus[2]:'';$('hint').style.display=info?'block':'none';if($('hint').textContent!==info)$('hint').textContent=info;$('help').style.opacity=started&&t-started>4?'0':'1';
+near();let info=ride>=0?'':until>t?message:focus?'E  ·  '+focus[2]:frosty.standing&&!frosty.busy&&!packing&&angel<0&&!air&&Math.hypot(p.x+11,p.z-5)<4.8?'Shift · Разбегись в сторону снеговика':'';$('hint').style.display=info?'block':'none';if($('hint').textContent!==info)$('hint').textContent=info;$('help').style.opacity=started&&t-started>4?'0':'1';
 let minute=(1000+Math.floor(t/60))%1440;$('time').textContent=String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0')
-treeFrame();ambience();camera(1-Math.exp(-12*dt));dome.position.copy(cam.position);renderer.render(scene,cam);requestAnimationFrame(frame)}
+frosty.approach(dt,len,speed);frosty.update(dt);snowFrame(dt);treeFrame();ambience();camera(1-Math.exp(-12*dt));dome.position.copy(cam.position);renderer.render(scene,cam);requestAnimationFrame(frame)}
 requestAnimationFrame(frame)</script></html>
