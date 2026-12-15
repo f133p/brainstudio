@@ -1586,7 +1586,7 @@ $('games').onclick=()=>open()
 $('home').onclick=$('out').onclick=leave
 $('go').onclick=()=>{if(!stage9||clock>0)resetGame();playing=true;keys={};touch=clock=toastTime=0;$('panel').hidden=true;$('out').hidden=false;$('tap').hidden=id===3;$('tap').replaceChildren()
 for(let [s,key] of (id===1?[['◀','ArrowLeft'],['Прыжок','Space'],['▶','ArrowRight']]:id===2?[['◀','ArrowLeft'],['▲','ArrowUp'],['▼','ArrowDown'],['▶','ArrowRight']]:[])){
-let b=document.createElement('button');b.textContent=s;b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[key]=true;input(key)};b.onlostpointercapture=()=>keys[key]=false;$('tap').append(b)}
+let b=document.createElement('button');b.textContent=s;b.onpointerdown=e=>{if(id===1&&e.pointerType!=='touch')return;b.setPointerCapture(e.pointerId);keys[key]=true;input(key)};b.onlostpointercapture=e=>{if(id!==1||e.pointerType==='touch')keys[key]=false};$('tap').append(b)}
 }
 function fir(x,y,k){local(x,y,k,()=>{
 poly('#6675ab4a',-5,0,65,-26,84,-24,9,6)
@@ -1729,7 +1729,7 @@ function course(){
  sled9={jump:()=>jump(racers[0],6.4),frame(dt){
  let me=racers[0],step=clock<2?0:dt
  for(let [i,r] of racers.entries()){
- let input=Math.sign(touch)||Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))
+ let input=Number(!!(keys.KeyD||keys.ArrowRight))-Number(!!(keys.KeyA||keys.ArrowLeft))||Math.sign(touch)
  if(i){
  let next=items.find(o=>o.type==='bank'&&o.d>r.d&&o.d-r.d<13&&Math.abs(o.x-r.target)<1.5)
  if(next&&step){let lanes=[-3,0,3].filter(x=>!items.some(o=>o.type==='bank'&&o.d===next.d&&o.x===x));r.target=pick(lanes)+rr(-.65,.65)}
@@ -1870,15 +1870,17 @@ fixed[i]=true;selected=-1;beep();say(fixed.every(Boolean)?'Пробуй заве
 function point(e){let b=board.getBoundingClientRect();px=(e.clientX-b.left)*800/b.width;py=(e.clientY-b.top)*620/b.height}
 $('mini').addEventListener('pointerdown',e=>{if(playing&&id===4&&e.target===$('mini'))lockShot()});board.onpointerdown=e=>{
 if(!playing)return
+if(id===1&&e.pointerType!=='touch')return
 if(id===4){lockShot();return}
 point(e);board.setPointerCapture(e.pointerId)
 if(id===1)touch=px<400?-350:350
 if(id===2){let dx=px-(112+72*bx),dy=py-(116+72*by);if(Math.abs(dx)>Math.abs(dy))stepBird(Math.sign(dx),0);else stepBird(0,Math.sign(dy))}
 if(id===3&&py>480){let i=rack.findIndex(a=>Math.abs(a-px)<84);if(i>=0&&!fixed[i])selected=dragPart=i}
 }
-board.onpointermove=point
-board.onpointerup=e=>{point(e);touch=0;if(playing&&id===3&&(dragPart<0||py<480))install(px,py);dragPart=-1}
-board.onlostpointercapture=()=>{touch=0;dragPart=-1}
+board.onpointermove=e=>{if(id!==1)point(e)}
+$('mini').addEventListener('contextmenu',e=>{if(id===1&&playing)e.preventDefault()})
+board.onpointerup=e=>{if(id===1&&e.pointerType!=='touch')return;point(e);touch=0;if(playing&&id===3&&(dragPart<0||py<480))install(px,py);dragPart=-1}
+board.onlostpointercapture=e=>{if(id===1&&e.pointerType!=='touch')return;touch=0;dragPart=-1}
 function input(key){
 if(key==='Escape'){leave();return}
 if(!playing){if(id&&key==='Enter')$('go').click();return}
@@ -1976,7 +1978,7 @@ if(id===4)iceScene(dt)
 if(playing&&toastTime>clock){let top=id===3?412:id===4?65:id===2?66:556;rect(167,top,466,46,navy,17);text(toast,400,top+23,19,gold)}
 if(!playing&&!stage9)rect(0,0,800,620,'#101b3860')
 }
-return {open,input,frame:frame2,get active(){return active}}
+return {open,input,frame:frame2,get racing(){return active&&playing&&id===1},get active(){return active}}
 })()
 // Snow-topped shipping crates form a staircase to the brown garage.
 for(let j=0;j<3;j++){
@@ -2237,14 +2239,14 @@ document.addEventListener('mousemove',e=>{
 })
 window.addEventListener('mouseup',e=>{if(!(e.buttons&3)&&drag)endLook()})
 window.addEventListener('pointerup',e=>{if(drag?.id===e.pointerId)endLook()})
-function outsideWindow(e){
+function outsideWindow(e){if(miniGames.racing)return;
  if(document.pointerLockElement===canvas||e.relatedTarget||e.pointerType&&e.pointerType!=='mouse')return
  if(drag?.mouse&&(drag.pending||(e.buttons&3)))return
  clearControls()
 }
 document.documentElement.addEventListener('mouseleave',outsideWindow)
 window.addEventListener('mouseout',outsideWindow)
-window.addEventListener('pointercancel',clearControls)
+window.addEventListener('pointercancel',e=>{if(!miniGames.racing||e.pointerType==='touch')clearControls()})
 window.addEventListener('pagehide',clearControls)
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearControls()})
 canvas.addEventListener('lostpointercapture',e=>{
