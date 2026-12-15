@@ -1,0 +1,21 @@
+canvas{position:fixed;inset:0;z-index:-1}
+#match{display:none;position:fixed;inset:0;pointer-events:none;color:white;text-align:center;z-index:5}
+.duel #match{display:block}.duel :is(#help,#hint,#clock,#jump,#act,#sound){display:none!important}
+#score,#controls,#dialog{background:#101c38ed;box-shadow:0 6px 26px #18254735;border:1px solid #ffffff38;position:absolute;left:50%;transform:translateX(-50%);border-radius:22px}
+#score{display:flex;align-items:center;gap:22px;top:12px;padding:11px 20px;white-space:nowrap}
+#score strong{font-size:22px;font-variant-numeric:tabular-nums}
+.hp{display:flex;gap:4px;margin-top:6px}
+.hp span{width:22px;height:8px;border-radius:6px;background:#fc795c}#their span{background:#64d7ff}
+.hp .lost,#their .lost{background:#44526c}
+#match button{position:static;pointer-events:auto;padding:10px 17px;margin:3px;border-color:#ffffff38}
+#match button:hover{background:#435479}
+#match .gold{background:#ffcc72;color:#192844}
+#controls{bottom:13px;display:flex;align-items:center;padding:5px 10px 5px 17px;font-size:14px;white-space:nowrap;gap:10px}
+#controls button:disabled{opacity:.65}
+#dialog{width:min(398px,83vw);top:50%;transform:translate(-50%,-50%);padding:26px;pointer-events:auto}
+#dialog h2{font-size:30px;margin:6px 0 12px}#dialog p{font-weight:400;line-height:1.55;margin:10px 0 20px}
+#dialog small{color:#ffcc72;letter-spacing:2px;font-size:12px}
+#award{position:fixed;left:18px;top:80px;background:#101c38de;padding:9px 16px;border-radius:20px;color:#bceaff;font-weight:700}
+#exit{position:absolute!important;right:10px;top:12px}#cue{position:absolute;top:94px;left:50%;transform:translateX(-50%);font-size:15px;text-shadow:0 1px 4px #152448;padding:6px 14px;background:#213352b8;border-radius:20px}#cue:empty{display:none}
+@media(max-width:720px),(pointer:coarse){#controls{left:auto;right:8px;transform:none;flex-direction:column;gap:0;padding:4px}#controls span{display:none}#score{gap:10px;padding:8px;font-size:12px}.hp span{width:13px}#exit{font-size:12px;padding:6px!important;top:70px}#cue{top:76px;font-size:12px}}
+

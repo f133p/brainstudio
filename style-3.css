@@ -1,0 +1,10 @@
+
+#roomLink{box-sizing:border-box;background:#233655;color:white;border:1px solid #90a7cb;padding:10px;border-radius:9px;width:100%;font:14px system-ui;user-select:text}
+#copyRow{margin:10px 0}#dialog{max-height:82vh;overflow:auto}#online{background:#346a9c!important}
+#route{position:fixed;top:129px;left:20px;background:#162644df;color:white;padding:7px 12px;border-radius:18px}
+#arrow{display:inline-block;color:#ffdb80;font-size:18px;margin-right:6px}
+.duel #route,.duel #quick{display:none!important}
+#quick{top:73px;font-size:14px;background:#233961ed}
+#match [hidden]{display:none!important}
+@media(max-width:550px){#quick{font-size:12px;top:72px;padding:9px}#award{font-size:11px}#dialog{padding:16px}}
+

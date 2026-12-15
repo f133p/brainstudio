@@ -1,0 +1,20 @@
+
+#games{top:124px;font-size:14px}#games:hover,#quick:hover{background:#435479}
+.duel #games,body.busy>:not(#mini){display:none!important}
+#mini{position:fixed;inset:0;background:radial-gradient(ellipse at top,#535e87,#131e39);display:grid;place-items:center;z-index:20}
+#mini[hidden],#mini [hidden]{display:none!important}
+#field{position:static;width:min(100vw,123vh,1100px);height:auto;z-index:auto;border-radius:18px;box-shadow:0 18px 64px #09112680;touch-action:none}
+#mini button{position:static;background:#314568;padding:11px 19px;margin:4px}
+#mini button:hover{background:#456291}
+#mini #go{background:#ffd080;color:#182039}
+#mini #out{position:absolute;top:9px;right:9px;font-size:13px;background:#172644df}
+#panel{position:absolute;max-width:min(395px,80vw);max-height:82vh;overflow:auto;text-align:center;background:#121f3af7;border:1px solid #bcddef45;border-radius:24px;padding:24px;box-shadow:0 16px 48px #13203866}
+#panel h2{font-size:28px;margin:7px}#panel p{font-weight:450;line-height:1.48;margin:12px auto 18px;white-space:pre-line}
+#panel small{letter-spacing:2px;color:#ffd080}
+#choices button{display:block;width:100%;margin:8px 0;text-align:left}
+#choices button b{float:right}
+#mini #tap{position:absolute;bottom:8px}
+@media(min-aspect-ratio:1/1) and (pointer:fine){#mini #tap{display:none}}
+@media(max-width:550px){#games{font-size:12px;top:116px}#panel{padding:16px}#mini #tap button{padding:10px}}
+body.looking,body.looking *{cursor:none!important}
+

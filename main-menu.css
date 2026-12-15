@@ -1,0 +1,16 @@
+#mainMenu[hidden],#menuDetails[hidden]{display:none!important}
+body.main-menu-open>:not(canvas):not(#mainMenu):not(#dvorDiagnostics){display:none!important}
+#mainMenu{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:flex-start;padding:clamp(24px,7vw,100px);box-sizing:border-box;background:linear-gradient(90deg,#111a31f0 0%,#111a31bb 34%,#111a3100 82%);overflow:auto;touch-action:pan-y}
+#mainMenu .menu-card{width:min(390px,100%);max-height:100%}
+#mainMenu .menu-date{color:#ffd797;letter-spacing:.19em;font-size:12px;font-weight:750}
+#mainMenu h1{font-size:clamp(49px,7.2vw,94px);line-height:.92;letter-spacing:-.06em;margin:20px 0;color:#fff6df;text-shadow:0 3px 24px #11182b}
+#mainMenu .menu-sub{color:#e1e7fc;font-weight:450;margin:0 0 30px}
+#mainMenu nav{display:grid;gap:8px;max-width:290px}
+#mainMenu button{position:static;width:100%;text-align:left;border-radius:12px;padding:13px 18px;background:#17243bd9;box-shadow:none;cursor:pointer}
+#mainMenu button:hover,#mainMenu button:focus-visible{background:#3a5072;outline:2px solid #ffdb9b}
+#mainMenu button.menu-primary{color:#202336;background:#ffd28c;font-weight:800}
+#mainMenu button.menu-primary:hover{background:#ffe6b5}
+#menuDetails{box-sizing:border-box;margin-top:12px;padding:14px;background:#16243bea;border:1px solid #ffffff30;border-radius:12px;line-height:1.6;font-weight:450;max-width:340px}
+#menuDetails button{margin-top:8px}
+#mainMenu .menu-version{display:block;margin:22px 0;color:#bdc8e2;letter-spacing:.12em;font-size:10px}
+@media(max-width:650px){#mainMenu{align-items:flex-end;padding:24px;background:linear-gradient(0deg,#111a31f0 0%,#111a3180 75%,#111a3120 100%)}#mainMenu h1{font-size:56px;margin:12px 0}#mainMenu .menu-sub{margin-bottom:16px}#mainMenu nav{gap:6px}#mainMenu button{padding:10px 14px}}

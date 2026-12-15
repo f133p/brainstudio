@@ -1,0 +1,23 @@
+
+#flat,#closetUI{display:none}
+.indoor :is(#games,#quick,#jump,#help,#clock,#award,#route,#hint,#act){display:none!important}
+.indoor #flat{display:block;position:fixed;inset:0;pointer-events:none}
+#flat button{position:static;pointer-events:auto;background:#202038ea;padding:11px 19px}
+#flat button:hover{background:#4d4053}
+#flat .sun{background:#ffce79;color:#302238}
+#flat .sun:hover{background:#ffdf97}
+#where{position:absolute;top:18px;left:18px;background:#231a30db;padding:10px 18px;border-radius:20px}
+#where span{color:#ffce79;margin-right:11px}
+#doors{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);text-align:center;width:max-content;max-width:97vw}
+#doors div{margin-bottom:12px;font-size:14px;text-shadow:0 2px 5px #180d23;background:#241933ce;padding:7px 15px;border-radius:22px}
+.indoor.dressing #closetUI{display:block;position:absolute;right:5vw;top:51%;transform:translateY(-50%);background:#201c32f5;box-shadow:0 15px 44px #210e215e;border:1px solid #ffdbab44;padding:22px;border-radius:23px;width:min(310px,39vw);pointer-events:auto;max-height:78vh;overflow:auto;touch-action:pan-y}
+.dressing :is(#doors,#pad,#sound,#where){display:none!important}
+#closetUI h2{margin:0 0 6px;font-size:26px}
+#closetUI small{color:#ffd693;display:block;line-height:1.4}
+#closetUI button{padding:9px 12px;font-size:14px}
+#closetUI section{display:flex;margin:10px 0;gap:6px}#closetUI section button{flex:1;border-radius:13px;background:#41394c}
+#closetUI section button[aria-pressed=true]{border-color:#ffcb76;color:#ffda96;background:#684231}
+#closetUI section button:disabled{opacity:.55;cursor:default}
+#closetUI footer{display:flex;gap:7px;margin-top:16px}#closetUI footer button{flex:1}
+@media(max-width:640px){#where{font-size:12px}#doors{bottom:140px}#flat button{font-size:13px;padding:9px 12px}#doors div{font-size:12px} .indoor.dressing #closetUI{right:2vw;padding:12px;width:44vw}#closetUI h2{font-size:18px}#closetUI section,#closetUI footer{flex-wrap:wrap}#closetUI button{font-size:12px;padding:7px}}
+
