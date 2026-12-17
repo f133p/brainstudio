@@ -7,3 +7,5 @@ body{margin:0;overflow:hidden;background:#939ccd;font:600 15px system-ui;color:w
 #mini.depth #field{position:relative;inset:auto;z-index:1;box-shadow:none;border-radius:0;background:transparent}
 #mini.depth :is(#out,#tap,#panel){z-index:2}
 #mini.depth:has(#panel:not([hidden]))>canvas{filter:brightness(.64)}
+
+body.school-yard :is(#fun,#pack,#wings,#quick,#games,#help,#bag11){display:none!important}

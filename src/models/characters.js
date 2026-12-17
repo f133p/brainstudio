@@ -21,10 +21,23 @@ function homePerson(x,z,a,size=1){
  }
  ctx.parent=ctx.scene;return {root,body,legs,arms};
 }
+// Adjacent panels share the same edge, including the coloured bands.
+function panels(rows){
+ for(let n=1;n<rows.length;n++){
+  const lower=rows[n-1],upper=rows[n]
+  const geo=new T.CylinderGeometry(1,1,1,12,1,true),p=geo.attributes.position
+  for(let i=0;i<p.count;i++){
+   const [y,w,d]=p.getY(i)>0?upper:lower
+   p.setXYZ(i,p.getX(i)*w,y,p.getZ(i)*d)
+  }
+  geo.computeVertexNormals()
+  obj(geo,0,0,0,1,1,1,upper[3])
+ }
+}
 function person(x,z,a,coat,hat,size=1,mode='stand',look){if(mode==='home'||(mode==='ward'&&!look))return homePerson(x,z,a,size);let root=group(x,0,z,a),body=group(0,0,0,0,root),arms=[],legs=[],seated=mode==='sit';root.scale.setScalar(size);shade(root,1.68,1.12)
 ctx.parent=body;D(0,.71,0,.332,.375,.252,coat);C(0,.52,0,.29,.14,.221,coat);D(0,.97,-.163,.327,.17,.19,coat);D(0,.978,.02,.26,.112,.24,hat);D(0,1.17,0,.254,.249,.244,skin);D(0,1.18,-.083,.269,.23,.205,0x503841)
 for(let s of [-1,1]){D(.089*s,1.176,.214,.025,.033,.018,ink);I(.147*s,1.116,.17,.036,.018,.017,0xe47968)}
-I(0,1.115,.23,.041,.035,.041,skin);if(mode!=="ward"||look){D(0,1.336,0,.293,.234,.288,hat);C(0,1.279,0,.289,.092,.286,hat)
+I(0,1.115,.23,.041,.035,.041,skin);if(mode!=="ward"||look?.[0]===1){D(0,1.336,0,.293,.234,.288,hat);C(0,1.279,0,.289,.092,.286,hat)
 }if(mode==='ward'){
 if(!look){D(0,1.36,-.035,.294,.191,.273,0x59322a);C(0,1.279,0,.289,.108,.283,0x59322a);for(let j=0;j<3;j++)C(0,.62+j*.097,0,.33,.036,.254,0xae3f2e)}
 else{
@@ -32,14 +45,18 @@ if(look[0]===1){
 B(0,1.383,.223,.475,.16,.16,0xb28865)
 for(let a of [-1,1]){D(a*.259,1.19,-.015,.087,.217,.172,hat);D(a*.278,1.105,.012,.076,.108,.139,0xb28865)}
 }else{
-C(0,1.369,0,.298,.088,.292,look[0]===2?0x90ecee:0xffe1ad);I(0,1.604,0,.097,.104,.094,hat)
-if(look[0]===2)C(0,1.473,0,.254,.045,.251,white)
+panels([[1.233,.20,.20],[1.233,.294,.291,hat],[1.325,.298,.292,hat],
+ [1.413,.298,.292,look[0]===2?0x90ecee:0xffe1ad],[1.45,.27,.265,hat],
+ [1.495,.24,.235,look[0]===2?white:hat],[1.56,.065,.065,hat],[1.565,0,0,hat]])
+I(0,1.604,0,.097,.104,.094,hat)
 }
 if(look[1]===1){C(0,.565,0,.341,.429,.252,coat);for(let x of [-.095,.095])for(let i=0;i<3;i++)D(x,.49+.156*i,.248,.03,.03,.025,0xffdc90)}
-else for(let i=0;i<3;i++)D(0,.535+.14*i,0,.334,.121,.251,look[1]===2&&i===2?0xffd046:coat)
+else for(let i=0;i<3;i++)D(0,.535+.14*i,0,.334,.121,.251,coat)
+if(look[1]===2)panels([[.71,.265,.195],[.78,.344,.261,coat],[.85,.339,.257,0xffd046],[.92,.21,.15,coat]])
 }
 }else if(mode==='player'||seated){C(0,1.369,0,.298,.088,.292,seated?coat:0xffe1ad);I(0,1.604,0,.097,.104,.094,hat)}else for(let s of [-1,1])B(s*.236,1.202,-.021,.082,.21,.204,hat)
-B(0,.731,.234,.016,.36,.018,ink);
+if(mode==='ward'&&look?.[1]===2)B(0,.731,.248,.016,.36,.035,ink)
+else B(0,.731,.234,.016,.36,.018,ink);
 if(mode==='stand'&&size<1){
  const stripe=coat===0xf29b24?0xd93422:0x83d7e9
  if(coat===0xf29b24){
@@ -61,13 +78,19 @@ if(seated)l.position.z=.28
 let arm=ctx.parent=group(s*.276,.911,0,0,body);arm.rotation.z=s*.21;D(0,-.15,.018,.127,.225,.128,coat);C(0,-.32,.028,.107,.076,.108,coat);D(0,-.405,.047,.102,.121,.114,hat);bake(arm);arms.push(arm);if(seated)arm.rotation.x=-.72}
 ctx.parent=ctx.scene;return {root,body,legs,arms}}
 
-function neighbours(x,z,a,coat,hat,seated,variant){
+function neighbours(x,z,a,coat,hat,seated,variant,standing=false){
  const root=group(x,0,z,a),body=group(0,0,0,0,root),legs=[],arms=[]
- shade(root,1.47,1.08,0,seated?.22:0)
+ shade(root,1.47,1.08,0,seated&&!standing?.22:0)
  const fur=variant?0x76504a:0xbba18a,face=seated?0xe6a27c:0xdc9061
- const head=seated?1.42:1.71,shoulder=seated?1.04:1.35
+ const head=standing?1.71:seated?1.42:1.71,shoulder=standing?1.33:seated?1.04:1.35
  ctx.parent=body
- if(seated){
+ if(standing){
+   C(0,.88,.025,.39,.81,.318,coat)
+   C(0,.49,.025,.396,.062,.324,fur)
+   D(0,1.25,.03,.436,.34,.344,coat)
+   D(0,1.415,.09,.406,.155,.333,fur)
+   for(let j=0;j<5;j++)D(0,.675+j*.14,.35,.033,.034,.022,0xe6b678)
+ }else if(seated){
    D(0,.846,.03,.407,.452,.332,coat)
    D(0,.626,.194,.426,.19,.486,coat)
    C(0,.55,.39,.392,.256,.273,coat)
@@ -180,7 +203,7 @@ function neighbours(x,z,a,coat,hat,seated,variant){
  })
  bake(body)
  for(let s of [-1,1]){
-   const leg=ctx.parent=group(s*(seated?.153:.171),seated?.51:.83,seated?.431:0,0,body)
+   const leg=ctx.parent=group(s*(seated?.153:.171),seated?.51:.83,standing?0:seated?.431:0,0,body)
    let len=seated?.51:.83
    C(0,-len*.46,0,.139,len*.92,.15,seated?0x514052:0x293345)
    C(0,-len+.209,0,.146,.272,.154,0x382e37)

@@ -1,0 +1,111 @@
+'use strict';
+function createCollection(bag){
+const {goods,owned,counts,save}=bag,photos=albumPhotos
+ const sets=[
+ ['Turbo','Автомобили',[51,68,77,90,98,100,102,111],['Ferrari Testarossa','Lamborghini Countach','Porsche 959','Nissan Skyline GTS Turbo','Toyota Supra','BMW 635 CSi','Mazda RX-7','Lotus Esprit Turbo']],
+ ['Love is…','Серия 3',[12,17,23,31,47,58],[]],
+ ['Kinder','Peppy Pingos',[1,2,3,4,5,6,7,8,9,10],["Snowboard Siggi","Knut Kohldampf","Willi Wagemut","Ralf Rotznase","Pinguita","Eddy Eigentor","Charly Schnappschuss","Kalle Kaltzunge","Ole Ohrwurm","Tommy Tollpatsch"]]]
+ const dlg=document.createElement('dialog'),toggle=document.createElement('button')
+ dlg.id='album11';dlg.setAttribute('aria-label','Карманы и коллекции')
+ toggle.id='bag11';toggle.textContent='I · Карманы';toggle.setAttribute('aria-keyshortcuts','I')
+ document.body.append(toggle,dlg)
+ let view='bag',series=0,card=0,fresh=false,warning=''
+ const name=i=>goods[i+3][0],unopened=i=>owned[name(i)]||0
+ const code=(s,i)=>s+'-'+sets[s][2][i],qty=(s,i)=>counts[code(s,i)]||0
+ const found=s=>sets[s][2].filter((_,i)=>qty(s,i)).length
+ const pickButton=(action,label,cls='',extra='')=>'<button type="button" data-do="'+action+'" class="'+cls+'" '+extra+'>'+label+'</button>'
+ const mark=i=>'<i class="pack11 p'+i+'">'+['Turbo','Love is…','Kinder','Koukou','★','●'][i]+'</i>'
+ function imageOf(s,i){
+ if(s!==2)return '<img alt="" draggable="false" src="'+photos[(s?8:0)+i]+'">'
+ return '<svg class="pingo92" viewBox="0 0 400 400" role="img" aria-label="'+sets[2][3][i]+'"><circle cx="200" cy="200" r="194" fill="white" stroke="#fff8e6" stroke-width="6"/><image href="assets/pingos/0'+(30+i)+'.jpg" x="65" y="65" width="270" height="270" preserveAspectRatio="xMidYMid meet"/></svg>'
+
+ }
+ function can(){return !menuOpen&&!mode&&!miniGames.active&&!dressing&&$('retro').hidden&&!shop.inspect&&!air&&ride<0&&angel<0&&!frosty.busy}
+ function close(){dlg.close();clearControls();toggle.blur();warning='';bag.close()}
+ function show(v){
+ view=v
+ if(!dlg.open){clearControls();dlg.showModal()}
+ render()
+ }
+ function openPack(){
+ if(series>2||!unopened(series)||!['bag','offer'].includes(view))return
+ card=Math.floor(Math.random()*sets[series][2].length)
+ const id=code(series,card),n=qty(series,card)
+ owned[name(series)]--;counts[id]=n+1;bag.serial++
+ if(!save()){owned[name(series)]++;counts[id]=n;bag.serial--;warning='Не удалось сохранить. Упаковка осталась в кармане.';render();return}
+ fresh=!n;warning=''
+ if(audio){tone(660,720,.15,.045);tone(990,1100,.23,.04,.1)}
+ show('reveal')
+ }
+ function render(){
+ const [title,sub,numbers,names]=sets[series]
+ let head='',content='',foot=''
+ if(view==='bag'){
+ head='Карманы'
+ let rows=''
+ for(let i=0;i<6;i++)if(unopened(i)){
+ rows+='<div class="row11">'+mark(i)+'<span>'+name(i)+' <small>× '+unopened(i)+'</small></span>'+(i<3?pickButton('open'+i,'Открыть','sun11'):'<small>В запасе</small>')+'</div>'
+ }
+ for(let i=0;i<3;i++){const item=goods[i][0];if(owned[item])rows+='<div class="row11"><span>'+item+' × '+owned[item]+'</span><small>В запасе</small></div>'}
+ content='<div class="money11">Карманные деньги <b>'+bag.wallet+' ₽</b></div>'+(rows||'<p class="empty11">Пока пусто. Загляни в «Продукты».</p>')
+ foot=pickButton('gallery','Коллекции　'+sets.reduce((sum,_,s)=>sum+found(s),0)+' / 24','wide11')
+ }else if(view==='offer'){
+ head=name(series);content='<div class="offer11">'+mark(series)+'</div><p>Открыть сейчас?</p>'
+ foot=pickButton('close','Оставить в кармане')+pickButton('unwrap','E · Открыть','sun11')
+ }else if(view==='grid'){
+ head='Коллекции'
+ content='<nav>'+sets.map(([label],s)=>pickButton('set'+s,label+'  '+found(s)+'/'+sets[s][2].length,s===series?'sun11':'')).join('')+'</nav><div class="grid11">'
+ numbers.forEach((num,i)=>{
+ const n=qty(series,i)
+ content+=n?pickButton('card'+i,'<div>'+imageOf(series,i)+'</div><span>№ '+num+(n>1?'　× '+n:'')+'</span>','tile11','aria-label="'+title+' № '+num+'"'):'<div class="slot11"><span>№ '+num+'</span></div>'
+ })
+ content+='</div>'
+ foot=pickButton('bag','‹ Карманы')+'<small>'+sub+'</small>'
+ }else{
+ head=view==='reveal'?(fresh?'Новинка!':'Ещё один экземпляр'):title
+ let label=(names[card]||'Love is…')+' · № '+numbers[card]
+ let arrows=view==='detail'&&found(series)>1
+ content='<div class="zoom11">'+(arrows?pickButton('prev','‹','','aria-label="Предыдущий"'):'')+'<div>'+imageOf(series,card)+'</div>'+(arrows?pickButton('next','›','','aria-label="Следующий"'):'')+'</div><strong>'+label+'</strong><small>'+sub+'　·　В коллекции × '+qty(series,card)+'</small>'
+ foot=pickButton('gallery','К коллекции')+pickButton('close','Готово','sun11')
+ }
+ dlg.dataset.view=view
+ dlg.innerHTML='<header><h2>'+head+'</h2>'+pickButton('close','×','close11','aria-label="Закрыть"')+'</header><section>'+content+'</section>'+(warning?'<p>'+warning+'</p>':'')+'<footer>'+foot+'</footer>'
+ dlg.scrollTop=0
+ }
+ function run(a){
+ if(a==='close')return close()
+ if(a==='unwrap')return openPack()
+ if(a==='gallery')return show('grid')
+ if(a==='bag')return show('bag')
+ if(a.startsWith('open')){series=+a.slice(4);return openPack()}
+ if(a.startsWith('set')){series=+a.slice(3);return show('grid')}
+ if(a.startsWith('card')){card=+a.slice(4);return show('detail')}
+ if(a==='next'||a==='prev'){
+ const n=sets[series][2].length
+ do{card=(card+n+(a==='next'?1:-1))%n}while(!qty(series,card))
+ render()
+ }}
+ toggle.onclick=()=>{if(can())show('bag')}
+ dlg.onclick=e=>{let b=e.target.closest('button');if(b)run(b.dataset.do);else if(e.target===dlg){let r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()}}
+ dlg.oncancel=e=>{e.preventDefault();close()}
+ dlg.addEventListener('wheel',e=>e.stopPropagation())
+ function input(e){
+ if(!dlg.open){
+ if(e.code!=='KeyI'||e.ctrlKey||e.metaKey||e.altKey||!can())return false
+ if(!e.repeat)show('bag');return true
+ }
+ const k=e.code
+ if(k==='Tab'||(k==='Enter'||k==='Space')&&e.target.tagName==='BUTTON'&&dlg.contains(e.target)&&!e.repeat)return true
+ e.preventDefault();if(e.repeat)return true
+ if(k==='KeyI')close()
+ else if(k==='Escape'){if(view==='detail')show('grid');else if(view==='grid')show('bag');else close()}
+ else if(k==='KeyE'||k==='Enter'){if(view==='offer')openPack();else if(view==='reveal')close()}
+ else if(['ArrowLeft','KeyA','ArrowRight','KeyD'].includes(k)){
+ let d=['KeyA','ArrowLeft'].includes(k)?-1:1
+ if(view==='grid'){series=(series+3+d)%3;render()}
+ else if(view==='detail')run(d<0?'prev':'next')
+ }
+ return true
+ }
+ return {input,offer(i){series=i;show('offer')},get active(){return dlg.open}}
+}

@@ -1,0 +1,64 @@
+body.shopping>:not(canvas):not(#hint):not(#sound):not(#pad):not(#volume12):not(#act):not(#bag11):not(#album11){display:none!important}
+body.shopping #hint{white-space:pre-line;line-height:1.52;max-width:95vw;width:max-content;z-index:8;pointer-events:auto}
+body.shopping #hint button{position:static;font-size:14px;margin:3px;padding:7px 12px;background:#354567}
+body.shopping #hint button.primary{background:#ffdb87;color:#172440}
+body.shopping #hint strong{color:#ffdb87}
+body.inspecting #pad,body.inspecting #act{display:none!important}
+body.inspecting #hint{bottom:4vh}
+
+#volume12{position:fixed;right:154px;top:20px;z-index:16;background:#182a49ed;color:white;border-radius:17px;padding:10px 15px;font:bold 13px Arial;pointer-events:auto}
+#volume12 summary{cursor:pointer}
+#volume12 label{display:block;margin:13px 0 4px}
+#volume12 output{float:right;color:#ffdb87}
+#volume12 input{display:block;accent-color:#ffdb87;width:150px;margin-top:8px}
+
+#bag11{top:220px;font-size:13px;padding:8px 13px}
+.indoor #bag11,.shopping #bag11{top:67px;z-index:7}
+.busy #bag11,.duel #bag11,.dressing #bag11,.inspecting #bag11,body:has(#retro:not([hidden])) #bag11{display:none!important}
+#album11{position:fixed;inset:0;margin:auto;width:min(396px,94vw);max-height:90dvh;box-sizing:border-box;padding:20px;color:#f7f6ef;background:linear-gradient(145deg,#243657,#111d38);border:1px solid #a0c0e854;border-radius:23px;font:600 15px system-ui;box-shadow:0 18px 50px #09142b70;text-align:center;overflow:auto;overscroll-behavior:contain;user-select:none}
+#album11[open]{display:block!important}
+#album11::backdrop{background:#09112784;backdrop-filter:blur(4px)}
+#album11[data-view=grid],#album11[data-view=detail],#album11[data-view=reveal]{width:min(722px,95vw)}
+#album11 :is(header,footer,nav,.row11,.money11,.zoom11){display:flex;align-items:center;justify-content:space-between;gap:9px}
+#album11 h2{font-size:22px;letter-spacing:-.5px;margin:0}
+#album11 footer{margin-top:18px}
+#album11 button{font:inherit;position:static;border:0;color:#fff;background:#3a5074;margin:0;padding:10px 14px;border-radius:13px;box-shadow:none;cursor:pointer;transition:filter .12s;touch-action:manipulation}
+#album11 button:hover{filter:brightness(1.18)}
+#album11 button:focus-visible{outline:2px solid #ffdb89}
+#album11 .close11{border-radius:50%;font-size:23px;line-height:1;width:33px;padding:4px 0 6px}
+#album11 .sun11{background:#ffda88;color:#202c46}
+#album11 .wide11{width:100%;background:#ffda88;color:#192945}
+#album11 small{color:#c1d4ee;font-size:13px}
+#album11 .money11{margin:14px 0 4px;padding:11px 0;color:#ffda88;border-block:1px solid #ffffff24}
+#album11 .row11{padding:10px 0;text-align:left}
+#album11 .row11 span{flex:1}
+#album11 .row11 button{font-size:13px;padding:8px 11px}
+#album11 .empty11{margin:30px 0;color:#d9e4f7}
+#album11 .pack11{background:#ffc73b;color:#b92f19;font:italic 900 13px Arial;display:inline-grid;place-items:center;width:55px;height:30px;box-shadow:inset 0 -4px #10192f35,inset 0 3px #ffffff5e;border-radius:4px;transform:rotate(-6deg)}
+#album11 .p1{background:#2855b2;color:#ffe763}
+#album11 .p2{border-radius:55% 55% 48% 48%;height:46px;width:39px;margin:0 8px;background:linear-gradient(white 58%,#f65b33 59%);font-size:10px;color:#ca3322}
+#album11 :is(.p3,.p4,.p5){background:#ad5240;color:#fff5ad}
+#album11 .p4{background:#26725f}
+#album11 .p5{background:#8258bb}
+#album11 .offer11{padding:34px 0 16px}
+#album11 .offer11 i{transform:rotate(-7deg) scale(1.65)}
+#album11 nav{margin:15px 0}
+#album11 nav button{flex:1;font-size:14px;padding:10px 4px}
+#album11 .grid11{display:grid;gap:10px;grid-template-columns:repeat(4,1fr)}
+#album11 .slot11,#album11 .tile11{display:grid;place-items:center;padding:6px;aspect-ratio:1.18;border-radius:12px;min-width:0;color:#a4b9d9;background:#121e36;border:1px dashed #7795c55e;font-size:13px}
+#album11 .tile11{grid-template-rows:1fr auto;gap:4px;background:#405679;color:white;border:1px solid #8cadd658}
+#album11 .tile11 div{width:100%;height:100%;position:relative}
+#album11 .tile11 > div > :is(img,svg){position:absolute;inset:0;height:100%;width:100%;object-fit:contain}
+#album11 svg{background:white;border-radius:6px}
+#album11 .zoom11{margin:14px 0;justify-content:center}
+#album11 .zoom11 div{flex:1;min-width:0;max-width:510px}
+#album11 .zoom11 > div > :is(img,svg){display:block;max-height:49dvh;max-width:100%;margin:auto;object-fit:contain}
+#album11 .zoom11 > div > svg{height:min(44dvh,350px)}
+#album11 .zoom11 button{font-size:26px;padding:4px 10px}
+#album11 strong{display:block;margin:6px 0;font-size:18px;color:#ffda88}
+@media(max-width:560px){#album11{padding:13px;font-size:14px}#album11 .grid11{grid-template-columns:repeat(3,1fr);gap:6px}#album11 nav button{font-size:12px}#album11 button{padding:9px}#bag11{top:201px}}
+
+
+
+#album11 :is(.tile11,.zoom11) > div:has(> .pingo92){background:transparent;border:0;box-shadow:none}
+#album11 .zoom11 > div > svg.pingo92{width:min(100%,44dvh,350px);height:auto;aspect-ratio:1}

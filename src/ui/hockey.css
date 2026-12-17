@@ -1,0 +1,27 @@
+
+body.rinkMode> :not(canvas):not(#rinkHud){visibility:hidden!important}
+#rinkHud[hidden],#rinkHud [hidden]{display:none!important}
+#rinkHud{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;color:#fff5df;font:700 clamp(13px,1.5vw,18px) system-ui;touch-action:none}
+#rinkHud button,#rinkHud .legend,#rinkHud .tally,#rinkHud .rinkCard{background:#142445ed;color:#fff5df;border-radius:15px;padding:10px 17px;border:1px solid #ffffff30;box-shadow:0 4px 20px #13204022}
+#rinkHud button{font:inherit;cursor:pointer}
+#rinkHud button:hover{filter:brightness(1.3)}
+#rinkHud .back{position:absolute;top:10px;right:10px;font-size:13px}
+#rinkHud .tally,#rinkHud .legend{position:absolute;white-space:pre;text-align:center}
+#rinkHud .tally{top:10px}
+#rinkHud .legend{bottom:10px;font-size:clamp(10px,1.4vw,15px)}
+#rinkHud .rinkCard{padding:28px;text-align:center;max-width:85vw}
+#rinkHud small{color:#ffd482;letter-spacing:1px}
+#rinkHud h2{margin:12px 0}
+#rinkHud .teams{display:flex;justify-content:center;gap:10px}
+@media(max-width:660px){#rinkHud .tally{left:5px;font-size:11px;padding:9px}#rinkHud .back{padding:8px;font-size:11px}}
+
+#rinkHud .rinkCard{position:relative;max-width:min(90vw,580px);box-sizing:border-box}
+#rinkHud .teams{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:nowrap}
+#rinkHud .teams button{position:static!important;inset:auto!important;transform:none!important;display:block;min-width:0;margin:0;flex:1 1 0;line-height:1.2}
+#rinkHud .back{position:absolute;top:auto;bottom:55px;right:auto;left:50%;transform:translateX(-50%);padding:4px 10px;border-radius:9px;background:#142445dc;pointer-events:none;white-space:nowrap}
+#rinkHud:has(.rinkCard:not([hidden])) .back{bottom:8px}
+#rinkHud .count{font-size:54px;border-radius:50%;background:#142445dc;color:#ffda88;line-height:88px;width:88px;text-align:center}
+#rinkHud .tally{right:auto;left:50%;transform:translateX(-50%)}
+#rinkHud .legend{max-width:99vw;box-sizing:border-box;white-space:normal}
+#fun button[hidden]{display:none!important}
+@media(max-width:520px){#rinkHud .teams button{font-size:13px;padding:10px 5px}#rinkHud .rinkCard{padding:15px}}
