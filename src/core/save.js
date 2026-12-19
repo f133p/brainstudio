@@ -1,7 +1,7 @@
 'use strict';
 function createDvorSave(getStorage){
  const prefix='fiveMinutes.';
- const progress=['rental.v1','flake','tree','toy1','toy2','toy3','toy4','wear','school.puck.v1','shop.v1','started.v1']
+ const progress=['pet.v1','rental.v1','flake','tree','toy1','toy2','toy3','toy4','wear','school.puck.v1','shop.v1','started.v1']
  return Object.freeze({
  hasProgress(){
   return progress.some(key=>this.get(key)!==null)||this.jsonLegacyShop()

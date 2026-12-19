@@ -1,0 +1,9 @@
+#homeTape{background:#17233b;color:#fff1cf;border:3px solid #48516a;border-radius:18px;padding:14px;width:min(92vw,1060px,calc((100dvh - 155px)*1.7778));min-width:200px;box-sizing:content-box;max-height:94dvh;overflow:auto;font:600 15px system-ui;margin:auto}
+#homeTape::backdrop{background:#050810ed}
+#homeTape header{margin:0 0 10px}
+#homeTape iframe{display:block;width:100%;aspect-ratio:16/9;min-height:200px;border:0;background:black}
+#homeTape footer{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#homeTape a{color:#c0dcff;margin-right:auto}
+#homeTape p{color:#e2e9fa;font-size:13px;min-height:18px;margin:5px 0}
+#homeTape button{position:static;display:block;background:#324564;color:white;padding:9px 14px;font:inherit;border-radius:12px;border:none;cursor:pointer}
+#homeTape button:last-child{background:#ffcd72;color:#16253c}

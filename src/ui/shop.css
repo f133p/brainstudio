@@ -12,7 +12,7 @@ body.inspecting #hint{bottom:4vh}
 #volume12 output{float:right;color:#ffdb87}
 #volume12 input{display:block;accent-color:#ffdb87;width:150px;margin-top:8px}
 
-#bag11{top:220px;font-size:13px;padding:8px 13px}
+#bag11{top:117px;font-size:13px;padding:8px 13px}
 .indoor #bag11,.shopping #bag11{top:67px;z-index:7}
 .busy #bag11,.duel #bag11,.dressing #bag11,.inspecting #bag11,body:has(#retro:not([hidden])) #bag11{display:none!important}
 #album11{position:fixed;inset:0;margin:auto;width:min(396px,94vw);max-height:90dvh;box-sizing:border-box;padding:20px;color:#f7f6ef;background:linear-gradient(145deg,#243657,#111d38);border:1px solid #a0c0e854;border-radius:23px;font:600 15px system-ui;box-shadow:0 18px 50px #09142b70;text-align:center;overflow:auto;overscroll-behavior:contain;user-select:none}
@@ -56,7 +56,7 @@ body.inspecting #hint{bottom:4vh}
 #album11 .zoom11 > div > svg{height:min(44dvh,350px)}
 #album11 .zoom11 button{font-size:26px;padding:4px 10px}
 #album11 strong{display:block;margin:6px 0;font-size:18px;color:#ffda88}
-@media(max-width:560px){#album11{padding:13px;font-size:14px}#album11 .grid11{grid-template-columns:repeat(3,1fr);gap:6px}#album11 nav button{font-size:12px}#album11 button{padding:9px}#bag11{top:201px}}
+@media(max-width:560px){#album11{padding:13px;font-size:14px}#album11 .grid11{grid-template-columns:repeat(3,1fr);gap:6px}#album11 nav button{font-size:12px}#album11 button{padding:9px}#bag11{top:112px}}
 
 
 

@@ -40,9 +40,13 @@ const {goods,owned,counts,save}=bag,photos=albumPhotos
  function render(){
  const [title,sub,numbers,names]=sets[series]
  let head='',content='',foot=''
- if(view==='bag'){
+ if(view==='pet'){
+ head='Тамагочи'
+ content=pocketPet.panel(pickButton)
+ foot=pickButton('bag','‹ Карманы')
+ }else if(view==='bag'){
  head='Карманы'
- let rows=rental.films.map(([title,id],i)=>rental.owned().includes(id)?'<div class="row11"><span>VHS · '+title+'</span>'+pickButton('tape'+i,'Открыть')+'</div>':'').join('')
+ let rows='<div class="row11"><span>Тамагочи · брелок</span>'+pickButton('pet','Открыть','sun11')+'</div>'+rental.films.map(([title,id],i)=>rental.owned().includes(id)?'<div class="row11"><span>VHS · '+title+'</span>'+pickButton('tape'+i,'Открыть')+'</div>':'').join('')
  for(let i=0;i<6;i++)if(unopened(i)){
  rows+='<div class="row11">'+mark(i)+'<span>'+name(i)+' <small>× '+unopened(i)+'</small></span>'+(i<3?pickButton('open'+i,'Открыть','sun11'):'<small>В запасе</small>')+'</div>'
  }
@@ -94,6 +98,8 @@ const {goods,owned,counts,save}=bag,photos=albumPhotos
  }
  function video(key,bagMode){videoKey=key;fromBag=bagMode;reply=-1;show('video')}
  function run(a){
+ if(a==='pet')return show('pet')
+ if(view==='pet'&&(a==='speed'||a.startsWith('care')))return pocketPet.care(a)
  if(a==='shelf')return close()
  if(a==='rent'&&view==='checkout'){
   warning=rental.issue(videoKey)
@@ -127,6 +133,7 @@ const {goods,owned,counts,save}=bag,photos=albumPhotos
  const k=e.code
  if(k==='Tab'||(k==='Enter'||k==='Space')&&e.target.tagName==='BUTTON'&&dlg.contains(e.target)&&!e.repeat)return true
  e.preventDefault();if(e.repeat)return true
+ if(view==='pet'&&['KeyA','KeyB','KeyC'].includes(k)){run('care'+['KeyA','KeyB','KeyC'].indexOf(k));return true}
  if(view==='video'&&typeof videoKey==='number'&&!fromBag&&k==='Escape'){close();return true}
  if(view==='video'&&typeof videoKey==='number'&&!fromBag&&k==='KeyE'&&!rental.owned().includes(rental.films[videoKey][1])){run('choose');return true}
  if(k==='KeyI')close()

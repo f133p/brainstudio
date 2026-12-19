@@ -1,6 +1,7 @@
 'use strict';
 const T=THREE,$=id=>document.getElementById(id),V=T.Vector3,pi=Math.PI,sin=Math.sin,cos=Math.cos,clamp=T.MathUtils.clamp;
 const save=createDvorSave(()=>localStorage);
+const pocketPet=createPocketPet(save)
 let seed=123;const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),rr=(a,b)=>a+rnd()*(b-a),pick=a=>a[Math.floor(rnd()*a.length)];
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(46,1,.07,158);
 let renderer;
@@ -586,11 +587,12 @@ let boys=[person(-1.53,-2.3,1.5,0xf29b24,0x53373a,.92),person(1.02,-.94,-2.06,0x
 let men=[neighbours(10.95,-10.42,-1.94,0x284170,ink,false,0),neighbours(11.58,-11.78,-1,0x6b6547,ink,false,1)];men[0].body.rotation.x=.31;men[0].arms.forEach(a=>a.rotation.x=-1.3)
 for(let [x,z,w] of [[-1.53,-2.3,.52],[1.02,-.94,.5],[10.95,-10.42,.69],[11.58,-11.78,.6]])block(x,z,w,w)
 // Only the thrower holds snow. Once released, its trajectory is independent of both rigs.
+let firstWalkBall,firstWalkPowder
 const yardThrows=(()=>{
  const ball=new T.Mesh(orb,new T.MeshLambertMaterial({color:0xffffff,emissive:0x47475a}))
  ball.castShadow=true;scene.add(ball)
  const powder=new T.InstancedMesh(ico,ball.material,16),stamp=new T.Object3D()
- powder.frustumCulled=false;scene.add(powder)
+ powder.frustumCulled=false;scene.add(powder);firstWalkBall=ball;firstWalkPowder=powder
  const start=new V(),end=new V(),velocity=new V(),forward=new V()
  const gravity=13.6,release=1.65
  const plays=['hit','duck','wall','hit','duck','wall']
@@ -985,7 +987,7 @@ function unlock(){
 if(!window.AudioContext)return
 if(!audio){
 audio=new AudioContext();master=audio.createGain();master.gain.value=muted?0:levels[0]/100;master.connect(audio.destination);radio=bus();garage=bus();yardAudio.load()
-for(let [name,str] of Object.entries(wav)){let bytes=Uint8Array.from(atob(str),c=>c.charCodeAt(0));audio.decodeAudioData(bytes.buffer).then(b=>voices[name]=b).catch(()=>{})}
+for(let [name,str] of Object.entries(wav)){let bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(str):Uint8Array.from(atob(str),c=>c.charCodeAt(0));audio.decodeAudioData(bytes.buffer).then(b=>voices[name]=b).catch(()=>{})}
 const rate=audio.sampleRate
 noise=audio.createBuffer(1,rate,rate);let whiteNoise=noise.getChannelData(0);for(let i=0;i<rate;i++)whiteNoise[i]=2*Math.random()-1
 for(let j=0;j<9;j++){
@@ -1238,7 +1240,7 @@ if(mode==='join'){unlock();createPeer(invitation,false);return}
 if(net){if(net.host&&(mode==='lobby'||mode==='done'))startTogether();return}
 if(mode==='intro'||mode==='done')beginMatch()
 }
-$('quick').onclick=()=>{unlock();if(!mode&&ride<0&&!air&&angel<0&&!frosty.busy)enterMatch()}
+
 $('online').onclick=hostRoom
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('roomLink').value);$('copy').textContent='Ссылка скопирована'}catch{$('roomLink').select();$('copy').textContent='Нажми Ctrl+C'}}
 $('roomLink').onclick=()=>$('roomLink').select()
@@ -1453,7 +1455,7 @@ if(ok&&!state(id)){saveToy(id,1);p+='\nНовая игрушка «'+gifts[id]+'
 panel(h,p,'Ещё раз',ok?'ГОТОВО  ·  '+gifts[id].toUpperCase():'ПОПРОБУЕМ ЕЩЁ?')
 if(audio&&id!==3)(ok?[523,659,784,1046]:[392,330]).forEach((f,i)=>tone(f,f,.4,.1,.12*i))
 }
-$('games').onclick=()=>open()
+
 $('home').onclick=$('out').onclick=leave
 $('go').onclick=()=>{if(!stage9||clock>0)resetGame();playing=true;keys={};touch=clock=toastTime=0;$('panel').hidden=true;$('out').hidden=false;$('tap').hidden=id===3;$('tap').replaceChildren()
 for(let [s,key] of (id===1?[['◀','ArrowLeft'],['Прыжок','Space'],['▶','ArrowRight']]:id===2?[['◀','ArrowLeft'],['▲','ArrowUp'],['▼','ArrowDown'],['▶','ArrowRight']]:[])){
@@ -2281,8 +2283,9 @@ let fill=new T.DirectionalLight(0xffebdd,1.1);fill.position.set(2,5,4);flat.add(
 const shell=group(0,0,0,0,flat)
 parent=shell
 const walnut=0x69372b,oak=0xa05a38,honey=0xe4ac60,linen=0xffe3b5,wine=0x8d2935
-for(let j=0;j<22;j++)for(let k=-3;k<4;k++){
-B(k*1.74+(j%2)*.42,-.057,j*.31-2.9,1.735,.11,.305,[0xae6645,0xaa5b37,0xb7734d,0xa26140][(k+3+j*3)%4])
+// Stop at the nursery floor edge (3.47 - .405/2).
+for(let j=0;j<=20;j++)for(let k=-3;k<4;k++){
+B(k*1.74+(j%2)*.42,-.057,j===20?3.205:j*.31-2.9,1.735,.11,j===20?.125:.305,[0xae6645,0xaa5b37,0xb7734d,0xa26140][(k+3+j*3)%4])
 }
 B(0,2,-3.12,12,4,.2,0xdeab7f)
 for(let j=0;j<58;j++)B(j*.2-5.8,2,-3.01,.027,4,.012,0xc88f69)
@@ -2290,20 +2293,9 @@ B(0,.1,-2.98,12,.2,.07,walnut);B(0,3.31,-3,12,.14,.18,linen)
 for(let side of [-1,1])B(side*5.5,2,.3,.15,4,7,0xc48361)
 B(.94,1.75,-2.3,.15,3.5,1.5,0xd0946d)
 B(.94,1.75,-1.55,.18,3.5,.1,walnut)
-function rug(w,h){
-B(0,0,0,w,h,.027,wine)
-for(let j=0;j<3;j++)for(let s of [-1,1]){
-B(0,s*(h/2-.06-j*.07),.022,w-.1,.033,.01,[honey,0x41213c,linen][j])
-B(s*(w/2-.06-j*.07),0,.022,.034,h-.1,.01,[honey,0x41213c,linen][j])
-}
-for(let j=-2;j<=2;j++)for(let k=-1;k<=1;k++){
-let x=j*w*.152,y=k*h*.21
-for(let l=0;l<3;l++){let r=(j===0&&k===0?.42:.213)*(1-l*.34)
-B(x,y,.031+l*.008,r,r,.009,[honey,0x51203a,0xff9965][l]).rotation.z=pi/4}}
-}
-at(-3.64,1.88,-2.954,0,()=>rug(3.04,1.75))
-at(-2.64,.019,.47,0,g=>{g.rotation.x=-pi/2;rug(4.48,2.72)})
-at(3.5,.013,-1.27,0,g=>{g.rotation.x=-pi/2;rug(1.52,.86)})
+apartmentRug(flat,-3.64,1.88,-2.954,3.04,1.75,'wall')
+apartmentRug(flat,-2.45,.019,.47,4.08,2.72,'living')
+apartmentRug(flat,3.5,.013,-1.27,1.52,.86,'mat')
 // Fold-out sofa, wood arms and embroidered cushions.
 at(-3.64,0,-2.17,0,()=>{
 B(0,.3,0,2.84,.53,1.11,0x883a36);B(0,.86,-.46,2.81,.82,.24,0xb55343)
@@ -2320,7 +2312,7 @@ for(let j=0;j<3;j++)if((i+j)%3)B(x,1.23+j*.17,-2.859,.095,.09,.012,0xffb45e,glow
 for(let i of [-1,0,1]){B(-.23+i*.94,1.99,-2.8,.075,2.04,.11,linen);B(-.23,1.99+i*.98,-2.8,1.94,.064,.105,linen)}
 B(-.23,.97,-2.69,2.12,.085,.51,linen)
 for(let j=0;j<11;j++)B(-.95+j*.14,.52,-2.8,.102,.71,.24,linen)
-for(let s of [-1,1])for(let j=0;j<4;j++)B(-.23+s*(1.01-.087*j),1.85,-2.57+.04*(j%2),.097,2.46,.13,j%2?0x39817d:0x549590)
+for(let s of [-1,1])for(let j=0;j<4;j++)B(-.23+s*(1.01-.087*j),2.125,-2.57+.04*(j%2),.097,1.91,.13,j%2?0x39817d:0x549590)
 C(.3,1.17,-2.59,.16,.31,.16,0x97432e)
 for(let j=-2;j<=2;j++)I(.3+j*.08,1.49,-2.56,.076,.25,.076,0x3d8350).rotation.z=-j*.49
  at(-.395,1.193,-2.58,0,g=>{g.scale.setScalar(.73)
@@ -2337,14 +2329,22 @@ for(let j=-2;j<=2;j++)I(.3+j*.08,1.49,-2.56,.076,.25,.076,0x3d8350).rotation.z=-
  rod(.44,.24,0,.79,.98,0,.012,steel)
  })
 // CRT television, cassette deck, records and cabinet.
-at(-1.7,0,-2.28,.12,()=>{
-B(0,.42,0,1.54,.78,.79,walnut)
+const loungeTV={x:-4.96,z:.47,yaw:pi/2,width:1.54,depth:.79}
+const tvPose=[loungeTV.x,0,loungeTV.z,loungeTV.yaw]
+at(...tvPose,()=>{
+B(0,.42,0,loungeTV.width,.78,loungeTV.depth,walnut)
 for(let s of [-1,1]){B(s*.366,.43,.41,.692,.62,.035,oak);D(s*.1,.52,.458,.04,.041,.038,honey)}
-B(0,1.27,0,1.24,.924,.72,0x312b39);B(-.103,1.29,.362,.943,.728,.05,ink)
-B(-.103,1.29,.405,.866,.653,.052,0x789ace,glow)
-for(let i=0;i<7;i++)B(-.465+i*.12,1.36,.438,.119,.49,.01,[0xfde7a0,0xe6c55b,0x5dc5df,0x89bd94,0xbc7fa7,0xd95a56,0x6766a5][i],glow)
-for(let i=0;i<2;i++){D(.48,1.49-i*.23,.4,.075,.075,.042,steel);rod(0,1.72,0,i-.5,2.19,0,.012,ink)}
-D(.5,.95,.4,.025,.025,.022,red,glow)
+// Deep charcoal cabinet with a stepped back, side vents and front speakers.
+B(0,1.27,-.12,1.05,.80,.52,0x292a33)
+B(0,1.27,.148,1.30,.924,.45,0x41434c)
+B(0,1.29,.379,1.024,.797,.044,0x151722)
+for(const side of [-1,1]){
+ for(let j=0;j<14;j++)B(side*.575,1.065+j*.035,.377,.087,.012,.011,0x21232b)
+ for(let j=0;j<8;j++)B(side*.651,1.49,-.033+j*.032,.009,.156,.012,0x20242d)
+}
+B(0,.85,.378,.24,.019,.009,steel)
+for(let i=0;i<5;i++)B(.328+i*.046,.852,.382,.031,.022,.016,0x838388)
+D(.574,.853,.384,.012,.013,.008,red,glow)
 })
 // Wardrobe and front door.
 at(2.02,0,-2.4,0,()=>{
@@ -2388,7 +2388,7 @@ for(let z=0;z<12;z++)B(2.72*s,-.052,3.47+.408*z,5.44,.10,.405,s<0?(z%2?0xc78058:
 }
 divider(0,5.28,.15,5.85)
 for(let i=0;i<9;i++)for(let j=0;j<9;j++)B(.34+i*.6,.004,2.81+j*.6,.588,.012,.588,(i+j)%2?0xf3c983:0xc98b63)
-at(-2.55,.02,5.6,0,g=>{g.rotation.x=-pi/2;rug(3.15,3.16)})
+apartmentRug(flat,-2.55,.02,5.6,3.15,3.16,'nursery')
 // Bed, folded blanket, ball and school bag.
 B(-4.56,.31,5.7,1.3,.54,3.16,walnut);B(-4.56,.68,5.7,1.28,.25,3.11,linen)
 B(-4.56,.85,6.18,1.29,.18,2.17,0x38848c)
@@ -2432,14 +2432,54 @@ D(3,1.114,6.15,.449,.116,.36,linen)
 for(let i=0;i<7;i++)D(3+.25*sin(i*2.15),1.238+.075*(i%2),6.15+.19*cos(i*2.15),.131,.115,.13,0xff8019)
 C(3.72,1.228,6.03,.098,.32,.098,0x8fbbc4)
 roomSolids.push([3,6.15,2.01,1.33])
-// Tape deck in the living room.
-B(-4.96,1.09,-1.94,.74,.38,.28,ink)
-for(let s of [-1,1])D(-4.96+s*.232,1.09,-1.797,.124,.118,.026,steel)
-B(-4.96,1.09,-1.79,.184,.123,.036,honey)
-const tvDisplay=group(-1.7,0,-2.28,.12,flat)
-at(-1.7,0,-2.28,.12,()=>{B(-.103,1.29,.459,.871,.66,.027,0x181629)})
+// Front of the set faces the hallway. Keep the cabinet and tree clear of the sofa.
+roomSolids.push([loungeTV.x,loungeTV.z,loungeTV.depth,loungeTV.width],[-3.64,-2.17,3,1.22],[-1.56,-2.05,.91,.91])
+at(-1.56,0,-2.05,0,()=>{
+ C(0,.14,0,.21,.28,.21,0x953a2e)
+ C(0,.35,0,.055,.31,.055,walnut)
+ for(let i=0;i<5;i++){
+  const y=.36+i*.31,r=.47-.071*i
+  obj(cone,0,y+.31,0,r,.63,r,[0x164339,0x1e5847,0x21614a,0x286553,0x32785c][i]).rotation.y=i*.35
+  for(let j=0;j<8;j++){
+   const a=j*pi/4+i*1.7
+   D(r*.91*cos(a),y+.056,r*.91*sin(a),.044,.051,.044,[0xe44b37,0xffd572,0x70c8dc,0xffac46][(j+i)%4],j%2?glow:lit)
+  }
+ }
+ for(let i=0;i<5;i++){
+  let a=i*2*pi/5
+  obj(cone,.061*sin(a),2.27+.061*cos(a),0,.044,.15,.04,0xffc759,glow).rotation.z=-a
+ }
+})
+const tvDisplay=group(...tvPose,flat)
+const crtGlass=new T.PlaneGeometry(.96,.72,24,18)
+const crtPoints=crtGlass.attributes.position
+for(let i=0;i<crtPoints.count;i++){
+ const u=crtPoints.getX(i)/.48,v=crtPoints.getY(i)/.36
+ crtPoints.setXYZ(i,.48*u*(1-.05*v**8),.36*v*(1-.065*u**8),.407+.067*(1-.5*u*u-.5*v*v))
+}
+crtGlass.computeVertexNormals()
+const crtCanvas=document.createElement('canvas')
+crtCanvas.width=320;crtCanvas.height=240
+const crtMap=new T.CanvasTexture(crtCanvas);crtMap.colorSpace=T.SRGBColorSpace
+const crtSurface=new T.Mesh(crtGlass,new T.MeshBasicMaterial({map:crtMap}))
+resources.keep(crtGlass,crtMap,crtSurface.material)
+crtSurface.position.y=1.29;tvDisplay.add(crtSurface)
+function paintCRT(weather){
+ const ctx=crtCanvas.getContext('2d')
+ ctx.fillStyle=weather?'#4562ad':'#15182a';ctx.fillRect(0,0,320,240)
+ if(weather){
+  ctx.fillStyle='#ffdf72';ctx.beginPath();ctx.arc(241,73,29,0,2*pi);ctx.fill()
+  ctx.fillStyle='#185641'
+  for(let x=64;x<180;x+=47){ctx.beginPath();ctx.moveTo(x,86);ctx.lineTo(x+47,216);ctx.lineTo(x-47,216);ctx.fill()}
+  ctx.fillStyle='#fff';ctx.fillRect(0,198,320,42)
+ }
+ const reflection=ctx.createRadialGradient(78,16,0,86,20,215)
+ reflection.addColorStop(0,'rgba(179,209,239,.31)');reflection.addColorStop(1,'rgba(102,136,180,0)')
+ ctx.fillStyle=reflection;ctx.fillRect(0,0,320,240);crtMap.needsUpdate=true
+}
+paintCRT(false)
 bake(shell);parent=scene
-for(let [x,z,w,d] of [[-3.5,-2.07,4,2.35],[-1.7,-2.1,2,2],[2,-2.11,2.7,2],[4.94,-2.4,1.3,1.7]])shade(flat,w,d,x,z)
+for(let [x,z,w,d] of [[-3.5,-2.07,4,2.35],[-1.56,-2.05,1.25,1.2],[loungeTV.x,loungeTV.z,1.4,2.12],[2,-2.11,2.7,2],[4.94,-2.4,1.3,1.7]])shade(flat,w,d,x,z)
 let indoors=!invitation,dressing=false,ready=!!invitation
 const labels=[['С помпоном','Ушанка','Полосатая'],['Пуховик','Пальто','Лыжная'],['Ботинки','Валенки','Белые']]
 const needs=[0,1,2],badges=['Снежки','Санки','Снегирь']
@@ -2572,17 +2612,11 @@ let channel=0,homeMsg='',msgEnds=0,radioOn=false,tuneAt=0,melody=0
 function tell(s){homeMsg=s;msgEnds=t+2.1}
 function television(){
 channel=(channel+1)%3
-tvDisplay.visible=channel!==0;resources.disposeTree(tvDisplay);tvDisplay.clear()
-if(channel){parent=tvDisplay
-B(-.103,1.29,.49,.88,.664,.025,channel===1?0x4562ad:0x111120,glow)
-if(channel===1){D(.12,1.42,.51,.081,.079,.02,0xffdf72,glow)
-for(let j=0;j<3;j++)obj(cone,-.37+.13*j,1.19,.514,.142,.39,.022,0x185641,glow)
-B(-.103,1.024,.52,.88,.1,.025,white,glow)}
-bake(tvDisplay,false);parent=scene}
+paintCRT(channel===1)
 tell(['Настроечная таблица','Прогноз на завтра. Опять снег!','Телевизор выключен'][channel])
 }
 function closestHome(){
-let list=[[-1.16,3.44,'Включить приставку',boot],[3.76,-2.1,ready?'Выйти во двор':'Собраться на улицу',outdoors],[2,-1.44,'Открыть шкаф',closet],[-1.7,-1.69,'Переключить телевизор',television],[-4.9,-1.5,radioOn?'Выключить кассету':'Включить кассету',()=>{radioOn=!radioOn;melody=0}],[3,6.1,'Взять мандарин',()=>{tell('Кожуру на батарею. Теперь пахнет праздником!');crunch(.43)}],[1,3.6,'Поставить чайник',()=>{tell('Закипел!');if(audio)tone(650,1450,1.4,.08)}],[4.69,3.72,'Заглянуть в холодильник',()=>tell('Холодец, горошек и записка «До вечера не трогать!»')]]
+let list=[[-1.16,3.44,'Включить приставку',boot],[3.76,-2.1,ready?'Выйти во двор':'Собраться на улицу',outdoors],[2,-1.44,'Открыть шкаф',closet],[loungeTV.x+.62,loungeTV.z,...(homeTape.owns()?['Вставить кассету',homeTape.insert]:['Переключить телевизор',television])],[-.395,-1.58,radioOn?'Выключить кассету':'Включить кассету',()=>{radioOn=!radioOn;melody=0}],[3,6.1,'Взять мандарин',()=>{tell('Кожуру на батарею. Теперь пахнет праздником!');crunch(.43)}],[1,3.6,'Поставить чайник',()=>{tell('Закипел!');if(audio)tone(650,1450,1.4,.08)}],[4.69,3.72,'Заглянуть в холодильник',()=>tell('Холодец, горошек и записка «До вечера не трогать!»')]]
 return list.map(a=>[...a,Math.hypot(p.x-a[0],p.z-a[1])]).filter(a=>a[4]<1.91).sort((a,b)=>a[4]-b[4])[0]
 }
 function doHome(){unlock();let a=closestHome();if(a)a[3]();else tell('Подойди к предмету поближе')}
@@ -2871,7 +2905,7 @@ let menuClock=0,menuSection='';
 function menuText(section,text){menuSection=section;menuDetails.hidden=false;menuDetails.textContent=text;}
 function menuSound(){muted=!muted;if(master)master.gain.value=muted?0:levels[0]/100;$('sound').textContent=muted?'Звук выкл.':'Звук вкл.';showMenuSettings();}
 function showMenuSettings(){menuText('settings','Звуки двора, шаги и голоса.');const b=document.createElement('button');b.textContent=muted?'Включить звук':'Выключить звук';b.onclick=menuSound;menuDetails.append(b);}
-function returnToTitle(clean){
+function returnToTitle(clean){if(!clean)pocketPet.flush();
  menuOpen=true
  if(hockey.active)hockey.leave()
  if(shop.collection.active)shop.collection.close()
@@ -2885,11 +2919,11 @@ function returnToTitle(clean){
  school.returnHome(clean)
  if(clean){
   t=step=0;swipe=-1;nextKid=3;kidLine=0;tuneAt=melody=0;earned=hung=false;prizes.fill(0);outfit=[0,0,0];draft=outfit.slice()
-  shop.resetInventory();notePaper.visible=true;rumourHeard=false;rumourEnd=0
+  pocketPet.reset();shop.resetInventory();notePaper.visible=true;rumourHeard=false;rumourEnd=0
   for(const obj of pendants)obj.visible=false
   frosty.restore();snowRelief.clear();mark=tracks.count=0
   for(const pile of splats){scene.remove(pile);resources.disposeTree(pile)}
-  splats.length=0;radioOn=false;channel=0;tvDisplay.visible=false
+  splats.length=0;radioOn=false;channel=0;paintCRT(false)
   if(location.hash==='#shop')history.replaceState(history.state,'',location.pathname+location.search)
  }
  comeHome(true);awardLabel();started=0;msgEnds=0;homeMsg='';focus=null
@@ -2926,7 +2960,7 @@ function setupWalkMenu(){
   if(event.code==='Escape'&&menuSection==='reset')menuDetails.querySelector('button')?.click()
  })
 }
-function beginWalk(){if(!menuOpen)return;menuOpen=false;if(indoors)shop.station.play();menuPanel.hidden=true;document.body.classList.remove('main-menu-open');clearControls();unlock();if(master)master.gain.value=muted?0:levels[0]/100;document.activeElement?.blur();if(location.hash==='#shop'&&indoors){ready=true;outdoors();p.set(3,0,15);yaw=pi;pitch=.21;offset=-2.4;arm=5.76;camera(1)}}
+function beginWalk(){if(!menuOpen)return;menuOpen=false;pocketPet.flush();if(indoors)shop.station.play();menuPanel.hidden=true;document.body.classList.remove('main-menu-open');clearControls();unlock();if(master)master.gain.value=muted?0:levels[0]/100;document.activeElement?.blur();if(location.hash==='#shop'&&indoors){ready=true;outdoors();p.set(3,0,15);yaw=pi;pitch=.21;offset=-2.4;arm=5.76;camera(1)}}
 if(menuOpen){menuPanel.hidden=false;document.body.classList.add('main-menu-open');setupWalkMenu();$('menuSettings').onclick=showMenuSettings;$('menuControls').onclick=()=>menuText('controls','WASD / стрелки — движение. Shift — бег. Пробел — прыжок. Мышь с зажатой кнопкой — обзор. E — действие. F — снежок. G — снежный ангел. R — вернуться на старт.');$('menuAbout').onclick=()=>menuText('about','Зимняя прогулка в России начала девяностых. Гуляй, играй, собирай ёлочные игрушки или просто наслаждайся вечером. Таймера прогулки нет.');}
 function drawMainMenu(dt){
  menuClock+=dt;menuCamera.aspect=innerWidth/innerHeight;menuCamera.updateProjectionMatrix();
@@ -2968,7 +3002,8 @@ if(indoors)comeHome();else {world.enter('courtyard');changeModel(outfit,scene,p,
 const pauseUI=setupPauseMenu()
 let last=performance.now()
 function frame(now){rental.tvTick();let dt=clamp((now-last)/1000,0,.055);last=now;
-if(paused){requestAnimationFrame(frame);return}
+if(paused||homeTape.active){requestAnimationFrame(frame);return}
+if(!menuOpen&&!document.hidden&&document.hasFocus())pocketPet.tick(dt)
 if(rental.shelf.active){rental.shelf.draw(dt);requestAnimationFrame(frame);return}
 yardAudio.tick();if(!indoors&&!shop.active)shop.station.windowVolume(dt,!menuOpen&&!mode&&!miniGames.active&&!shop.collection.active)
 if(hockey.active){hockey.frame(dt);requestAnimationFrame(frame);return}if(menuOpen){drawMainMenu(dt);requestAnimationFrame(frame);return}if(shop.collection.active||!$('retro').hidden){requestAnimationFrame(frame);return}t+=dt;if(shop.active){shop.frame(dt);requestAnimationFrame(frame);return}if(indoors){roomFrame(dt);requestAnimationFrame(frame);return}if(miniGames.active){miniGames.frame(dt);requestAnimationFrame(frame);return}if(mode){duelFrame(dt);requestAnimationFrame(frame);return}
@@ -3047,3 +3082,5 @@ let info=school.active?school.info():ride>=0?'':t<rumourEnd&&notePaper.visible?'
 let minute=(1000+Math.floor(t/60))%1440;const clockText=String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');if($('time').textContent!==clockText)$('time').textContent=clockText
 frosty.approach(dt,len,speed);frosty.update(dt);snowFrame(dt);snowButtons();treeFrame();televisionFrame();ambience();camera(1-Math.exp(-12*dt));dome.position.copy(cam.position);skyFrame(t);trackClock.value=t;shop.preview();renderer.render(scene,cam);if(packing===1)hero.body.position.z=0;finishTransition();requestAnimationFrame(frame)}
 requestAnimationFrame(frame)
+
+if(menuOpen)prepareFirstWalk(firstWalkBall,firstWalkPowder)

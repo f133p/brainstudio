@@ -3,7 +3,7 @@
 <div id="clock"><i></i><span id="time">16:40</span></div><div id="help"><b>WASD</b>  идти　 <b>Shift</b>  бег　 <b>Пробел</b>  прыжок　 <b>Мышь с зажатой кнопкой</b>  обзор　 <b>E</b>  действие　 <b>R</b>  старт</div><div id="hint"></div><button id="sound">Звук вкл.</button><div id="pad"><div id="stick"></div></div><button id="jump">Прыжок</button><button id="act">Действие</button>
 <link rel="stylesheet" href="src/ui/style-2.css">
 <div id="award" hidden>❄ Снежинка</div>
-<link rel="stylesheet" href="src/ui/style-3.css"><button id="quick">Снежки · 1×1</button><div id="route" hidden><span id="arrow">↑</span>К ёлке</div><div id="match">
+<link rel="stylesheet" href="src/ui/style-3.css"><div id="route" hidden><span id="arrow">↑</span>К ёлке</div><div id="match">
 <div id="score"><div>Ты · <b id="myhp">100</b><div id="mine" class="hp"></div></div><strong id="timer">1:15</strong><div>Соперник · <b id="aihp">100</b><div id="their" class="hp"></div></div></div>
 <div id="cue"></div>
 <button id="exit">Выйти</button>
@@ -11,7 +11,7 @@
 <div id="dialog"><small id="badge"></small><h2 id="headline"></h2><p id="story"></p><div id="copyRow" hidden><input aria-label="Ссылка на дуэль" readonly id="roomLink"><button id="copy">Скопировать ссылку</button></div><button id="online">Пригласить друга</button><button id="begin" class="gold">Играть</button><button id="back">Во двор</button></div>
 </div>
 <link rel="stylesheet" href="src/ui/style-4.css">
-<button id="games">Игры двора</button>
+
 <div id="mini" hidden><canvas id="field" width="1600" height="1240"></canvas>
 <button id="out">Во двор</button><div id="tap"></div>
 <div id="panel"><small id="tag"></small><h2 id="title2"></h2><p id="story2"></p><div id="choices"></div><button id="go">Начать</button><button id="home">Во двор</button></div></div>
@@ -42,12 +42,12 @@
 <main id="mainMenu" hidden aria-label="Главное меню игры">
  <section class="menu-card"><div class="menu-date">31 ДЕКАБРЯ · 16:40</div><h1>Ещё пять<br>минут!</h1><p class="menu-sub">Зимний вечер. Двор. Детство.</p>
  <nav aria-label="Меню"><button id="menuStart" disabled>Продолжить</button><button id="menuNew">Новая игра</button><button id="menuSettings">Настройки</button><button id="menuControls">Управление</button><button id="menuAbout">Об игре</button></nav>
- <div id="menuDetails" hidden></div><small class="menu-version">FOUNDATION · 5320</small></section>
+ <div id="menuDetails" hidden></div><small class="menu-version">FOUNDATION · 5330</small></section>
 </main>
 <link rel="stylesheet" href="src/ui/wardrobe.css">
 <script src="vendor/three.js"></script><script src="vendor/peerjs.js"></script><script src="src/models/characters.js"></script><script src="assets/audio/voices.js"></script><script src="src/core/save.js"></script><script src="src/core/world.js"></script><script src="src/core/resources.js"></script><script src="src/systems/surface.js"></script><link rel="stylesheet" href="src/ui/shop.css">
 <script src="assets/album.js"></script>
 <script src="src/systems/storefront.js"></script>
-<script src="src/systems/collection.js"></script>
+<link rel="stylesheet" href="src/ui/pet.css"><script src="src/systems/pet.js"></script><script src="src/systems/collection.js"></script>
 <script src="src/systems/shop.js"></script>
-<link rel="stylesheet" href="src/ui/hockey.css"><script src="src/systems/hockey.js"></script><script src="src/systems/school.js"></script><script src="src/ui/pause.js"></script><script src="src/systems/yardAudio.js"></script><script src="src/systems/tapeShelves.js"></script><script src="vendor/hls.min.js"></script><script src="src/systems/rental.js"></script><script src="src/systems/paths.js"></script><script src="src/game.js"></script></html>
+<link rel="stylesheet" href="src/ui/hockey.css"><script src="src/systems/hockey.js"></script><script src="src/systems/school.js"></script><script src="src/ui/pause.js"></script><script src="src/systems/yardAudio.js"></script><script src="src/systems/tapeShelves.js"></script><script src="vendor/hls.min.js"></script><script src="src/systems/rental.js"></script><script src="src/systems/paths.js"></script><link rel="stylesheet" href="src/ui/homeTape.css"><script src="src/systems/homeTape.js"></script><script src="src/models/apartmentRug.js"></script><script src="src/systems/firstWalk.js"></script><script src="src/game.js"></script></html>

@@ -1,14 +1,14 @@
 'use strict'
 function buildTapeShelves(hall,catalog,photo,actors){
- const groups=[],slots=[],offsets=[],genres=['Боевики','Комедии','Семейное кино']
+ const groups=[],slots=[],offsets=[],lens=cam.clone()
  let section=-1,index=0,returning=false,blend=0
  const origin=new V(),rotation=new T.Quaternion(),goal=new V(),view=new T.Quaternion()
- const aim=new T.Object3D()
+ const aim=new T.Object3D(),aimTarget=new V()
  const tag=document.createElement('div')
  tag.style.cssText='position:fixed;bottom:3%;left:50%;transform:translateX(-50%);background:#101d38ed;color:#fff0cd;font:600 15px system-ui;padding:10px 18px;border-radius:12px;z-index:15;pointer-events:none;text-align:center'
  const title=document.createElement('div')
  tag.style.cssText+=';width:min(390px,94vw);height:32px;box-sizing:border-box;padding:0;display:grid;place-items:center;font-size:clamp(10px,2.7vw,14px);bottom:1vh'
- title.style.cssText=tag.style.cssText+';width:min(515px,95vw);bottom:auto;top:1vh;font-size:clamp(11px,2.75vw,16px);line-height:1.05;height:38px'
+ title.style.cssText=tag.style.cssText+';width:min(515px,95vw);bottom:calc(1vh + 36px);top:auto;font-size:clamp(11px,2.75vw,16px);line-height:1.05;height:38px'
  tag.textContent='WASD — выбор　 E — осмотр　 Esc — выйти'
  function showHints(show){for(const el of [title,tag])el.style.display=show?'grid':'none'}
  showHints(false);document.body.append(tag,title)
@@ -35,7 +35,7 @@ function buildTapeShelves(hall,catalog,photo,actors){
  function pick(n){
   index=n
   const box=slots[offsets[section]+index];box.add(outline)
-  title.textContent=genres[section]+' · '+catalog[section][index][0]
+  title.textContent=catalog[section][index][0]
  }
  function enter(j){
   section=j;returning=false;blend=0
@@ -43,7 +43,7 @@ function buildTapeShelves(hall,catalog,photo,actors){
   const z=groups[j].position.z
   hall.updateWorldMatrix(true,true)
   goal.set(-4.44+Math.max(1.39,1.1/cam.aspect,1.21/Math.max(.55,1-90/innerHeight))/Math.tan(cam.fov*pi/360),1.34,z).applyMatrix4(hall.matrixWorld)
-  aim.position.copy(goal);aim.lookAt(new V(-4.44,1.34,z).applyMatrix4(hall.matrixWorld));view.copy(aim.quaternion);view.multiply(new T.Quaternion().setFromAxisAngle(new V(0,1,0),pi))
+  aim.position.copy(goal);aim.lookAt(aimTarget.set(-4.44,1.34,z).applyMatrix4(hall.matrixWorld));view.copy(aim.quaternion);view.multiply(new T.Quaternion().setFromAxisAngle(new V(0,1,0),pi))
   hero.root.visible=false;actors()[1].root.visible=false
 
   $('hint').style.display='none';showHints(true);pick(0)
@@ -78,7 +78,15 @@ function buildTapeShelves(hall,catalog,photo,actors){
   cam.position.lerpVectors(origin,goal,k);cam.quaternion.slerpQuaternions(rotation,view,k)
   slots.forEach((b,i)=>b.position.x+=((-4.44+(i===offsets[section]+index?.145*k:0))-b.position.x)*(1-Math.exp(-dt*19)))
   if(returning&&!blend)exit(true)
-  renderer.render(scene,cam)
+  // Keep the HUD below the bottom row. Only the family rack faces the glass counter.
+  lens.copy(cam,false)
+  const shift=Math.min(.42,(80+innerHeight*.01)/innerHeight)*k
+  lens.zoom*=Math.min(1,(1-shift)*1.39/1.26)
+  if(section===2)lens.near=Math.max(cam.near,(goal.distanceTo(aimTarget)-.55)*k)
+  lens.updateProjectionMatrix()
+  lens.projectionMatrix.elements[9]-=shift
+  lens.projectionMatrixInverse.copy(lens.projectionMatrix).invert()
+  renderer.render(scene,lens)
  }
  return {get active(){return section>=0},enter,exit,input,draw}
 }

@@ -1,6 +1,6 @@
 
-#rescue{top:176px;font-size:13px;padding:8px 13px;display:flex;gap:7px;align-items:center}
+#rescue{top:73px;font-size:13px;padding:8px 13px;display:flex;gap:7px;align-items:center}
 #rescue:hover{background:#435479}
 .indoor #rescue,.duel #rescue,.busy #rescue{display:none}
-@media(max-width:550px){#rescue{top:161px;padding:7px 10px;font-size:12px}}
+@media(max-width:550px){#rescue{top:72px;padding:7px 10px;font-size:12px}}
 

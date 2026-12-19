@@ -183,7 +183,22 @@ function compactRadio(cream){
  })
 }
 
-function make(){
+// The storefront camera first needs this geometry a few steps from the entrance.
+let building=null,resumeParent
+function buildPart(){
+ if(built)return
+ if(!building)building=buildWindow()
+ const saved=parent
+ try{
+  parent=resumeParent||hall
+  if(building.next().done&&!built)throw Error('Incomplete storefront')
+  resumeParent=built?null:parent
+  if(built)building=null
+ }
+ finally{parent=saved}
+}
+function make(){while(!built)buildPart()}
+function* buildWindow(){
  const oak=0xa6643f,cream=0xf3ddbe,wall=0x81a09b,trim=0x653f34
  hall.add(new T.HemisphereLight(0xfff6e6,0xffd4bc,1.92))
  let lamp=new T.DirectionalLight(0xffedd6,1.24);lamp.position.set(3,8,4);hall.add(lamp)
@@ -213,6 +228,7 @@ function make(){
  B(3.56,1.22,-3.82,1.65,2.44,.17,trim);B(3.56,1.18,-3.7,1.48,2.36,.13,0x978466)
  D(3.05,1.07,-3.58,.07,.07,.07,ink)
  shopPrint(hall,'СЛУЖЕБНОЕ',3.56,1.78,-3.61,1.21,.27,'#302421','#f2ddbc')
+ yield
  // Bread rack by the left window.
  at(-4.51,0,-.58,pi/2,()=>{
  B(0,1,0,2.38,2,.13,oak)
@@ -224,7 +240,7 @@ function make(){
  }}
  })
  shopPrint(hall,'ХЛЕБ',-4.35,2.12,-.58,1.36,.32,'#513425','#ffe3b4',pi/2)
- compactRadio(cream);sodaPoster()
+ compactRadio(cream);sodaPoster();yield
  // Main counter and scales.
  B(.18,.52,-1.15,7.39,1.04,.95,oak)
  for(let i=0;i<25;i++)B(-3.46+i*.30,.48,-.67,.024,.94,.02,trim)
@@ -251,7 +267,7 @@ function make(){
  for(let i=0;i<9;i++){
  let [name,price,color]=goods[i],x=.65+i*.304
  let g=group(x,1.115,-.365,0,hall);items.push(g)
- g.add(wrapper(i))
+ yield;g.add(wrapper(i))
  if(i!==8)for(let j=0;j<3;j++)B(x,1.169+j*.054,-.61,.255,.048,.18,color)
  }
  shopPrint(hall,'Turbo',1.73,1.663,-.738,.76,.245,'#d02415','#ffcf41')
@@ -265,7 +281,7 @@ function make(){
  for(let i=0;i<9;i++)D(4.08+(.53-.11*j)*sin(i*.7),.29+.42*j+.05*sin(i),2.84+(.53-.11*j)*cos(i*.7),.064,.069,.064,i%2?0xffbf36:0xe23139,glow)
  }
  D(4.08,2,2.84,.11,.14,.11,0xffce42,glow)
- bake(decor,false)
+ yield;bake(decor,false);yield
  for(let i=0;i<4;i++){
  let w=parent=group(0,0,0,i*pi/2,hall);walls.push(w)
  let z=i%2?-4.84:-3.96,width=i%2?8:9.8
@@ -304,7 +320,7 @@ function make(){
  for(let j of [-1,1])for(let n=0;n<3;n++)B(s*2.35+j*.55,1.24+j*.18,z+.25,.37,.023,.018,white,glow).rotation.z=n*pi/3
  }}
  if(i===1){for(let j=0;j<11;j++)B(-2.94+j*.146,.48,z+.2,.092,.63,.19,cream)}
- bake(w,false)
+ bake(w,false);yield
  }
  parent=hall;clerk=person(-.36,-1.98,0,0x69579b,0xf9ebdc,1.29,'stand')
  clerk.root.position.y=.185
@@ -328,12 +344,31 @@ function make(){
 let shoulder
 let portal
 const doorway=new T.PerspectiveCamera()
+function* prepareWindow(){
+ while(!built){buildPart();yield}
+ if(!portal)portal=new T.WebGLRenderTarget(1536,384)
+ const maps=new Set(),materials=new Map()
+ hall.traverseVisible(o=>{
+  const m=o.material
+  if(!m)return
+  if(m.map)maps.add(m.map)
+  const key=[m.type,m.side,m.vertexColors,!!m.map,m.transparent,!!o.isInstancedMesh].join()
+  if(!materials.has(key))materials.set(key,o)
+ })
+ for(const obj of materials.values()){
+  const prior=renderer.getRenderTarget()
+  try{renderer.setRenderTarget(portal);renderer.compile(obj,doorway,hall)}
+  finally{renderer.setRenderTarget(prior)}
+  yield
+ }
+ for(const map of maps){if(map.image)renderer.initTexture(map);yield}
+}
 function preview(){
  const distance=22.405-cam.position.z
  if(cam.getWorldDirection(viewDir).z<-.6||distance<.06||distance>24||Math.abs(cam.position.x-3)>distance*3+4)return
  if(!built)make()
- if(!portal){
- portal=new T.WebGLRenderTarget(1536,384)
+ if(!portal)portal=new T.WebGLRenderTarget(1536,384)
+ if(shopPane.material.map!==portal.texture){
  shopPane.material.map=portal.texture;shopPane.material.needsUpdate=true
  }
  const x=3-cam.position.x,y=cam.position.y-.48
@@ -616,5 +651,5 @@ function resetInventory(){
   for(const map of [owned,counts])for(const key of Object.keys(map))delete map[key]
   wallet=1000;serial=0;yardNoteTaken=false;idx=3;notice=last='';expiry=0
  }
-return {rent,get tapes(){return tapes},leave,resetInventory,get noteTaken(){return yardNoteTaken},takeYardNote,station,enter,key,frame,collection,allowance(){wallet=Math.min(1000,wallet+4);save()},preview,get active(){return !!state},get inspect(){return state==='scan'||state==='look'||state==='pay'||state==='talk'}}
+return {prepareWindow,rent,get tapes(){return tapes},leave,resetInventory,get noteTaken(){return yardNoteTaken},takeYardNote,station,enter,key,frame,collection,allowance(){wallet=Math.min(1000,wallet+4);save()},preview,get active(){return !!state},get inspect(){return state==='scan'||state==='look'||state==='pay'||state==='talk'}}
 }
