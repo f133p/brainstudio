@@ -124,7 +124,16 @@ function wrapper(i){
   wallet--;yardNoteTaken=false
   return false
  }
- function save(){return storage.set('shop.v1',JSON.stringify({version:1,wallet,owned,counts,serial,rubleTest:true,yardNoteTaken}))}
+ let tapes=data?.tapes||storage.json('rental.v1')||[]
+ function rent(id,price){
+  if(tapes.includes(id))return 'Кассета уже в карманах.'
+  if(wallet<price)return 'Не хватает денег.'
+  tapes.push(id);wallet-=price
+  if(save())return ''
+  tapes.pop();wallet+=price
+  return 'Не удалось сохранить. Деньги остались у тебя.'
+ }
+ function save(){return storage.set('shop.v1',JSON.stringify({version:1,tapes,wallet,owned,counts,serial,rubleTest:true,yardNoteTaken}))}
  function sodaPoster(){
  const c=document.createElement('canvas');c.width=900;c.height=740
  const q=c.getContext('2d')
@@ -390,6 +399,7 @@ const station=(()=>{
  }
  let silent=false
  return {
+ muteForPause(flag){sound.muted=flag},
  toYard(){
   inside=false;yardStream=!sound.paused&&!!sound.getAttribute('src')
   sound.volume=0
@@ -399,13 +409,16 @@ const station=(()=>{
   // Ground floor cat window, one bay to the right of the front door.
   const distance=Math.hypot(p.x+10-2.48*cos(.22),p.z+12+2.48*sin(.22),p.y-.44)
   const near=walking&&!muted&&audio?.state==='running'?1-T.MathUtils.smoothstep(distance,1.6,6.3):0
+  // School coordinates (13.5,15), speaker up on the near floodlight.
+  const rinkDistance=Math.hypot(p.x+41,p.z-7,p.y-5.6)
+  const rink=walking&&!muted&&audio?.state==='running'?1-T.MathUtils.smoothstep(rinkDistance,6,24):0
   if(!yardStream){
-   if(!near)return
+   if(!near&&!rink)return
    yardStream=true
    if(!sound.getAttribute('src')||sound.error)start()
    else if(sound.paused)sound.play().catch(()=>{})
   }
-  const target=near*.21*levels[0]*levels[1]/10000
+  const target=Math.max(near*.21,rink*.43)*levels[0]*levels[1]/10000
   const volume=sound.volume+(target-sound.volume)*(1-Math.exp(-dt*7))
   sound.volume=muted||!walking||volume<.0001&&target===0?0:volume
  },
@@ -518,9 +531,10 @@ function prompt(){
 }
 const aim=new V(),dest=new V(),target=new V()
 function frame(dt){
- station.update();elapsed+=dt
+ station.update();elapsed+=dt;if(state==='walk')yardAudio.shop()
  let walking=state==='walk',pay=state==='pay'||state==='scan',move=false
  if(walking){
+ 
  let dx=+(!!(keys.KeyD||keys.ArrowRight))-(!!(keys.KeyA||keys.ArrowLeft))+joy[0],dz=+(!!(keys.KeyS||keys.ArrowDown))-(!!(keys.KeyW||keys.ArrowUp))+joy[1]
  let X=dx*cos(yaw)+dz*sin(yaw),Z=dz*cos(yaw)-dx*sin(yaw),l=Math.hypot(X,Z)
  if(l>.05){
@@ -597,5 +611,10 @@ function frame(dt){
 }
 
  const collection=createCollection({goods,owned,counts,save,get wallet(){return wallet},get serial(){return serial},set serial(v){serial=v},close(){if(state==='walk')expiry=0}})
-return {get noteTaken(){return yardNoteTaken},takeYardNote,station,enter,key,frame,collection,allowance(){wallet=Math.min(1000,wallet+4);save()},preview,get active(){return !!state},get inspect(){return state==='scan'||state==='look'||state==='pay'||state==='talk'}}
+function resetInventory(){
+  tapes=[]
+  for(const map of [owned,counts])for(const key of Object.keys(map))delete map[key]
+  wallet=1000;serial=0;yardNoteTaken=false;idx=3;notice=last='';expiry=0
+ }
+return {rent,get tapes(){return tapes},leave,resetInventory,get noteTaken(){return yardNoteTaken},takeYardNote,station,enter,key,frame,collection,allowance(){wallet=Math.min(1000,wallet+4);save()},preview,get active(){return !!state},get inspect(){return state==='scan'||state==='look'||state==='pay'||state==='talk'}}
 }

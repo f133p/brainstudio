@@ -5,7 +5,38 @@ function createSchoolYard(){
  let ball
  const blocks=zone.obstacles,roof=0xe5eaff,iron=0x39465b,brick=0xa56351,amber=0xffcf83
  let built=false,active=false,dog,owner,puck,stage=save.get('school.puck.v1')||'hidden',msg='',expire=0,walk=0,invite=0,modeDog='follow',way=0
- const skaters=[]
+ const skaters=[],riders=[]
+ let practicePuck
+ let glide=0,resting=false,declined=false
+ function resumeSkating(){declined=true;resting=false}
+ function updateRink(dt){
+  const onIce=q.x>14&&q.x<28&&q.z>-4&&q.z<16
+  if(!onIce)declined=false
+  const stop=onIce&&!air&&!declined
+  if(stop&&!resting)expire=0
+  resting=stop
+  if(!stop)glide+=dt
+  // Keep the practice puck on the ice in front of the first skater.
+  const u=glide*.62+pi*.23
+  const heading=Math.atan2(4.68*cos(u),-6.3*sin(u))
+  practicePuck.position.set(21+4.68*sin(u)+1.14*sin(heading)+.22*cos(heading),.153,6+6.3*cos(u)+1.14*cos(heading)-.22*sin(heading))
+  for(let i=0;i<riders.length;i++){
+   const {root,body,legs,arms}=riders[i],a=glide*.62+pi*(i+.23)
+   const x=21+4.68*sin(a),z=6+6.3*cos(a)
+   root.position.x=x;root.position.z=z
+   const face=stop?Math.atan2(q.x-x,q.z-z):Math.atan2(4.68*cos(a),-6.3*sin(a))
+   const turn=face-root.rotation.y
+   root.rotation.y+=Math.atan2(sin(turn),cos(turn))*Math.min(1,dt*7)
+   const push=stop?0:sin(glide*5.1+i)
+   body.rotation.x=stop?0:.09
+   riders[i].grip()
+   for(let j=0;j<2;j++){
+    const k=j?1:-1
+    legs[j].rotation.z=k*.31*Math.max(0,k*push)
+    legs[j].rotation.x=k*push*.12
+   }
+  }
+ }
  const route=[[13.15,7],[11,1],[12,-6],[12,-13],[11,-18.5],[6,-20],[3,-20]]
  function label(where,word,x,y,z,w,h,bg,fg,rot=0){
   const cv=document.createElement('canvas');cv.width=768;cv.height=144
@@ -145,7 +176,7 @@ function createSchoolYard(){
   const prev=parent,oldSeed=seed;seed=417
   parent=scene
   neighbours()
-  for(const [x,z] of [[-4,18.24],[-13,22.64],[-22,18.23],[-30,23.12],[-38,17.32],[-46,23.7],[-54,17.33],[-72,9]])lamp(x,z)
+  for(const [x,z] of [[-4,18.24],[-13,22.64],[-22,18.23],[-30,23.12],[-38,17.32],[-46,23.7],[-54,17.33],[-72,9]])lamp(x,z,z<20.5?-pi/2:pi/2)
   for(const side of [-1,1]){
    block(-24.35,20.5+side*18.1,13.3,31.6)
    block(-31,20.5+side*17.2,.25,28.9)
@@ -177,8 +208,8 @@ function createSchoolYard(){
    B(0,-.36,-15,94,.32,66,0xbdc8ed)
    for(let j=0;j<640;j++)D(rr(-37,37),-.15,rr(-29,12),rr(.3,1.6),.078,rr(.2,.88),j%2?0xb7c3e7:0xc7cff3)
    function path(x,z,w,l){
-    B(x,.018+Math.min(.004,w*.0003),z,w,.025,l,0xa1afd5)
-    for(let i=0;i<(w+l)*4;i++)D(x+rr(-w/2,w/2),.032,z+rr(-l/2,l/2),.14,.016,.24,i%3?0x96a3cd:0xb4c1e0)
+    // Keep the plant placement sequence unchanged.
+    for(let i=0;i<(w+l)*4;i++){rnd();rnd()}
    }
    path(0,10,2.8,31);path(0,7,27,3.1);path(11.95,-6,2.06,26);path(7.76,-19.45,9.9,1.9)
    for(let side of [-1,1]){
@@ -307,10 +338,14 @@ function createSchoolYard(){
    for(let x of [-3,3]){C(x,1.19,23,.076,2.38,.076,iron);B(x,2.38,23,.58,.24,.48,amber,glow);heat(-33,2.14,20.5-x,18,5.8);halo(-33,2.36,20.5-x,1.45)}
   })
   parent=yard;owner=person(12.75,8.68,-2.36,0xa4372c,0x244068,.94)
+  practicePuck=parent=group(21,.153,6,0,yard)
+  C(0,0,0,.181,.115,.181,0x151827);C(0,.058,0,.149,.006,.149,0x303546)
+  bake(practicePuck);skaters.push(practicePuck)
   for(const [x,z,a,c,h] of [[22,10,-2.4,0x204a9a,0xe85838],[19,3,.43,0x15765b,0xe0ac26]]){
    parent=yard
    const kid=person(x,z,a,c,h,.91)
-   skaters.push(kid.root);kid.root.position.y=.182
+   riders.push(kid);skaters.push(kid.root);kid.root.position.y=.182
+   fitHockeyStick(kid)
    kid.root.children[1].position.y=-.085
    for(const leg of kid.legs){
     parent=group(0,-.494,.04,0,leg)
@@ -453,7 +488,7 @@ function createSchoolYard(){
   if(active&&stage==='hidden'&&modeDog==='follow'&&rink)callDog()
   let tx=q.x+1.26*sin(yaw)-.45*cos(yaw),tz=q.z+1.26*cos(yaw)+.45*sin(yaw)
   const gap=dist(d.x,d.z),sniff=modeDog==='follow'&&sin(t*1.22)>.72&&gap<3.8
-  if(sniff){tx+=1.42*sin(t*.86);tz+=1.32*cos(t*.86)}
+  if(active)yardAudio.dog(gap,sniff,modeDog);if(sniff){tx+=1.42*sin(t*.86);tz+=1.32*cos(t*.86)}
   if(!active){
    modeDog='follow'
    tx=-1.83;tz=34.6
@@ -541,7 +576,7 @@ function createSchoolYard(){
   if(air||angel>=0||packing||flightBall)return ''
   if(Math.hypot(q.x-ball.position.x,q.z-ball.position.z)<1.42)return 'Ударить по мячу'
   if(stage==='hidden'&&Math.hypot(q.x-3.35,q.z+19.33)<1.74)return 'Поднять шайбу'
-  if((q.x>=13.3&&q.x<=15.65&&Math.abs(q.z-7)<1.24)||(q.x>14&&q.x<28&&q.z>-4&&q.z<16))return 'Спросить ребят про хоккей'
+  if(resting)return 'Сыграем в хоккей 2×2?'
   if(Math.hypot(q.x-12.75,q.z-8.68)<2.25)return stage==='found'?'Показать шайбу Серёже':'Заговорить с Серёжей'
   if(Math.abs(q.x)<2.4&&q.z< -2.6&&q.z> -6)return 'Заглянуть в фойе'
   return ''
@@ -550,7 +585,7 @@ function createSchoolYard(){
  function act(){
   const what=prompt()
   if(!what||air)return
-  if(what==='Спросить ребят про хоккей'){hockey.open();return}
+  if(what==='Сыграем в хоккей 2×2?'){hockey.open();return}
   if(what==='Ударить по мячу'){
    velocity.set(ball.position.x-q.x,0,ball.position.z-q.z)
    if(velocity.length()<.18)velocity.set(-cos(angle),0,sin(angle))
@@ -569,6 +604,7 @@ function createSchoolYard(){
  }
  function frame(dt){
   q.set(20.5-p.z,p.y,p.x+56)
+  updateRink(dt);if(active)yardAudio.rink(q,riders,resting)
   flurry.position.set(Math.min(0,p.x+6),0,Math.max(0,p.z-10))
   if(!active&&p.x< -17.7){
    active=true;world.enter('school');expire=0;modeDog='follow'
@@ -593,5 +629,12 @@ function createSchoolYard(){
    ball.rotation.x+=velocity.z*dt/.23;ball.rotation.z-=velocity.x*dt/.23
   }
  }
- return {get active(){return active},act,frame,build,info,snow,yard,skaters,get dogRoot(){return dog.root}}
+ function returnHome(clean){
+  active=false;resting=declined=false;expire=0;modeDog='follow';detour=null
+  dog.root.position.set(-1.83,.025,34.6)
+  if(clean){
+   stage='hidden';puck.visible=true;ball.position.set(-18,.29,6);velocity.set(0,0,0);glide=0
+  }
+ }
+ return {returnHome,get active(){return active},act,frame,build,info,snow,resumeSkating,yard,skaters,get dogRoot(){return dog.root}}
 }

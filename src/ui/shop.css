@@ -62,3 +62,9 @@ body.inspecting #hint{bottom:4vh}
 
 #album11 :is(.tile11,.zoom11) > div:has(> .pingo92){background:transparent;border:0;box-shadow:none}
 #album11 .zoom11 > div > svg.pingo92{width:min(100%,44dvh,350px);height:auto;aspect-ratio:1}
+#album11[data-view=shelf]{width:min(740px,96vw)}
+#album11 .vhsRow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#album11 .vhsRow button{font-size:clamp(11px,1.5vw,15px);padding:5px;overflow-wrap:anywhere}
+#album11 .vhsRow img{display:block;height:8vh;margin:0 auto 3px}
+#album11 .vhsRow .sun11{outline:2px solid #ffce81}
+#album11 .vhsSpine{border:6px solid #262438;background:#6a3942;color:#fff3da;padding:16px;text-align:center}

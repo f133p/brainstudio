@@ -13,5 +13,5 @@ window.EJS_DEBUG_XX=false
 window.EJS_onGameStart=()=>{window.focus();parent.postMessage('playing',location.origin)}
 let script=document.createElement('script');script.onerror=()=>parent.postMessage('error',location.origin);script.src=window.EJS_pathtodata+'loader.js';document.body.appendChild(script)
 })
-window.addEventListener('keydown',e=>{if(e.code==='Escape'){e.stopImmediatePropagation();parent.postMessage('off',location.origin)}},true)
+window.addEventListener('keydown',e=>{if(e.code==='KeyP'){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)parent.postMessage('pauseGame',location.origin);return}if(e.code==='Escape'){e.stopImmediatePropagation();parent.postMessage('off',location.origin)}},true)
 </script></html>

@@ -9,7 +9,7 @@ const {goods,owned,counts,save}=bag,photos=albumPhotos
  dlg.id='album11';dlg.setAttribute('aria-label','Карманы и коллекции')
  toggle.id='bag11';toggle.textContent='I · Карманы';toggle.setAttribute('aria-keyshortcuts','I')
  document.body.append(toggle,dlg)
- let view='bag',series=0,card=0,fresh=false,warning=''
+ let videoKey,fromBag,reply=-1;let view='bag',series=0,card=0,fresh=false,warning=''
  const name=i=>goods[i+3][0],unopened=i=>owned[name(i)]||0
  const code=(s,i)=>s+'-'+sets[s][2][i],qty=(s,i)=>counts[code(s,i)]||0
  const found=s=>sets[s][2].filter((_,i)=>qty(s,i)).length
@@ -42,7 +42,7 @@ const {goods,owned,counts,save}=bag,photos=albumPhotos
  let head='',content='',foot=''
  if(view==='bag'){
  head='Карманы'
- let rows=''
+ let rows=rental.films.map(([title,id],i)=>rental.owned().includes(id)?'<div class="row11"><span>VHS · '+title+'</span>'+pickButton('tape'+i,'Открыть')+'</div>':'').join('')
  for(let i=0;i<6;i++)if(unopened(i)){
  rows+='<div class="row11">'+mark(i)+'<span>'+name(i)+' <small>× '+unopened(i)+'</small></span>'+(i<3?pickButton('open'+i,'Открыть','sun11'):'<small>В запасе</small>')+'</div>'
  }
@@ -68,11 +68,41 @@ const {goods,owned,counts,save}=bag,photos=albumPhotos
  content='<div class="zoom11">'+(arrows?pickButton('prev','‹','','aria-label="Предыдущий"'):'')+'<div>'+imageOf(series,card)+'</div>'+(arrows?pickButton('next','›','','aria-label="Следующий"'):'')+'</div><strong>'+label+'</strong><small>'+sub+'　·　В коллекции × '+qty(series,card)+'</small>'
  foot=pickButton('gallery','К коллекции')+pickButton('close','Готово','sun11')
  }
+ const tariff=()=> 'Прокат · '+rental.price+' ₽ (тест)　 В карманах · '+bag.wallet+' ₽'
+ if(view==='checkout'){
+  head='Взять напрокат?'
+  content='<p>«'+rental.films[videoKey][0]+'»</p><p>'+tariff()+'</p>'
+  foot=pickButton('close','Отмена')+pickButton('rent','Взять напрокат · '+rental.price+' ₽','sun11')
+ }
+ if(view==='video'){
+  if(typeof videoKey==='number'){
+   const [title,id,cover]=rental.films[videoKey]
+   head='VHS · '+title
+   content=cover?'<div style="text-align:center"><img style="width:auto;height:48vh;max-width:90%;object-fit:contain" src="assets/covers/'+id+'.png" alt="'+title+'"></div>':'<p class="vhsSpine">'+title+'</p><small>Только корешок</small>'
+   if(!fromBag)content+='<p>'+tariff()+'</p>'
+   foot=fromBag?pickButton('bag','‹ Карманы'):pickButton('shelf','К полке')+(rental.owned().includes(id)?'<small>Уже в карманах</small>':pickButton('choose','Выбрать коробку','sun11'))
+  }else{
+   const lines=rental.lines[videoKey]
+   head=videoKey==='seller'?'Продавец':'У стеллажа'
+   content='<p>'+(reply<0?'Что спросить?':'— '+lines[reply])+'</p>'
+   foot=pickButton('line1',lines[0])+pickButton('line3',lines[2])+pickButton('close','Пока!')
+  }
+ }
  dlg.dataset.view=view
  dlg.innerHTML='<header><h2>'+head+'</h2>'+pickButton('close','×','close11','aria-label="Закрыть"')+'</header><section>'+content+'</section>'+(warning?'<p>'+warning+'</p>':'')+'<footer>'+foot+'</footer>'
  dlg.scrollTop=0
  }
+ function video(key,bagMode){videoKey=key;fromBag=bagMode;reply=-1;show('video')}
  function run(a){
+ if(a==='shelf')return close()
+ if(a==='rent'&&view==='checkout'){
+  warning=rental.issue(videoKey)
+  if(warning)return render()
+  return close()
+ }
+ if(a.startsWith('tape'))return video(+a.slice(4),true)
+ if(a.startsWith('line')){reply=+a.slice(4);render();return}
+ if(a==='choose'){rental.choose(videoKey);close();return}
  if(a==='close')return close()
  if(a==='unwrap')return openPack()
  if(a==='gallery')return show('grid')
@@ -97,6 +127,8 @@ const {goods,owned,counts,save}=bag,photos=albumPhotos
  const k=e.code
  if(k==='Tab'||(k==='Enter'||k==='Space')&&e.target.tagName==='BUTTON'&&dlg.contains(e.target)&&!e.repeat)return true
  e.preventDefault();if(e.repeat)return true
+ if(view==='video'&&typeof videoKey==='number'&&!fromBag&&k==='Escape'){close();return true}
+ if(view==='video'&&typeof videoKey==='number'&&!fromBag&&k==='KeyE'&&!rental.owned().includes(rental.films[videoKey][1])){run('choose');return true}
  if(k==='KeyI')close()
  else if(k==='Escape'){if(view==='detail')show('grid');else if(view==='grid')show('bag');else close()}
  else if(k==='KeyE'||k==='Enter'){if(view==='offer')openPack();else if(view==='reveal')close()}
@@ -107,5 +139,5 @@ const {goods,owned,counts,save}=bag,photos=albumPhotos
  }
  return true
  }
- return {input,offer(i){series=i;show('offer')},get active(){return dlg.open}}
+ return {close,input,video,checkout(i){videoKey=i;warning='';show('checkout')},offer(i){series=i;show('offer')},get active(){return dlg.open}}
 }

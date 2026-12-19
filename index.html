@@ -30,10 +30,19 @@
 <link rel="stylesheet" href="src/ui/style-7.css">
 <button id="rescue" title="Вернуться в центр двора без потери игрушек (R)" aria-keyshortcuts="R"><b aria-hidden="true">↺</b>На старт</button>
 <link rel="stylesheet" href="src/ui/main-menu.css">
+<button id="pauseToggle" aria-keyshortcuts="P">Ⅱ　Меню · P</button>
+<dialog id="pauseMenu" aria-labelledby="pauseTitle">
+ <small>ЕЩЁ ПЯТЬ МИНУТ!</small><h2 id="pauseTitle">Пауза</h2>
+ <div id="pauseChoices"><button id="resumePlay">Вернуться в игру</button>
+ <button id="pauseNew">Новая игра</button><button id="toTitle">Выйти в главное меню</button></div>
+ <div id="pauseConfirm" hidden><p>Удалить прогресс, покупки и коллекции и начать заново? Настройки звука сохранятся.</p>
+ <button id="cancelNew">Отмена</button><button id="confirmNew">Удалить прогресс и начать</button></div>
+ <p id="pauseError" role="alert" hidden></p>
+</dialog>
 <main id="mainMenu" hidden aria-label="Главное меню игры">
  <section class="menu-card"><div class="menu-date">31 ДЕКАБРЯ · 16:40</div><h1>Ещё пять<br>минут!</h1><p class="menu-sub">Зимний вечер. Двор. Детство.</p>
- <nav aria-label="Меню"><button id="menuStart" class="menu-primary">Начать прогулку</button><button id="menuSettings">Настройки</button><button id="menuControls">Управление</button><button id="menuAbout">Об игре</button></nav>
- <div id="menuDetails" hidden></div><small class="menu-version">0.10 FOUNDATION · RC2</small></section>
+ <nav aria-label="Меню"><button id="menuStart" disabled>Продолжить</button><button id="menuNew">Новая игра</button><button id="menuSettings">Настройки</button><button id="menuControls">Управление</button><button id="menuAbout">Об игре</button></nav>
+ <div id="menuDetails" hidden></div><small class="menu-version">FOUNDATION · 5320</small></section>
 </main>
 <link rel="stylesheet" href="src/ui/wardrobe.css">
 <script src="vendor/three.js"></script><script src="vendor/peerjs.js"></script><script src="src/models/characters.js"></script><script src="assets/audio/voices.js"></script><script src="src/core/save.js"></script><script src="src/core/world.js"></script><script src="src/core/resources.js"></script><script src="src/systems/surface.js"></script><link rel="stylesheet" href="src/ui/shop.css">
@@ -41,4 +50,4 @@
 <script src="src/systems/storefront.js"></script>
 <script src="src/systems/collection.js"></script>
 <script src="src/systems/shop.js"></script>
-<link rel="stylesheet" href="src/ui/hockey.css"><script src="src/systems/hockey.js"></script><script src="src/systems/school.js"></script><script src="src/game.js"></script></html>
+<link rel="stylesheet" href="src/ui/hockey.css"><script src="src/systems/hockey.js"></script><script src="src/systems/school.js"></script><script src="src/ui/pause.js"></script><script src="src/systems/yardAudio.js"></script><script src="src/systems/tapeShelves.js"></script><script src="vendor/hls.min.js"></script><script src="src/systems/rental.js"></script><script src="src/systems/paths.js"></script><script src="src/game.js"></script></html>

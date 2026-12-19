@@ -38,9 +38,7 @@ function createYardHockey(school){
     parent=group(0,-.49,.04,0,l)
     B(0,-.044,0,.06,.083,.22,ink);B(0,-.088,0,.038,.028,.39,white);bake(parent)
    }
-   parent=group(0,0,0,0,kid.body)
-   rod(.31,.88,.1,.48,-.04,.87,.036,wood)
-   rod(.48,-.04,.87,.08,-.04,.87,.054,ink);bake(parent)
+   fitHockeyStick(kid)
    if(!i){
     const ring=new T.Mesh(new T.RingGeometry(.56,.64,32),new T.MeshBasicMaterial({color:0xffcc32,side:T.DoubleSide}))
     ring.rotation.x=-pi/2;ring.position.y=-.075;kid.root.add(ring)
@@ -64,6 +62,7 @@ function createYardHockey(school){
  }
  function leave(){
   if(!state)return
+  school.resumeSkating()
   if(state!=='choose'){
    kits[team].root.visible=false;hero.root.visible=school.dogRoot.visible=true
    school.skaters.forEach(k=>k.visible=true)
@@ -177,8 +176,8 @@ function createYardHockey(school){
     if(old>-2&&puck.z<=-2){goal(0);return}
     if(old<14&&puck.z>=14){goal(1);return}
    }
-   if(puck.x<14.2||puck.x>27.8){puck.vx*=-.83;puck.x=clamp(puck.x,14.2,27.8);sound(false)}
-   if(puck.z< -3.8||puck.z>15.8){puck.vz*=-.83;puck.z=clamp(puck.z,-3.8,15.8);sound(false)}
+   if(puck.x<14.2||puck.x>27.8){puck.vx*=-.83;puck.x=clamp(puck.x,14.2,27.8);sound(false);yardAudio.board()}
+   if(puck.z< -3.8||puck.z>15.8){puck.vz*=-.83;puck.z=clamp(puck.z,-3.8,15.8);sound(false);yardAudio.board()}
    puck.vx*=Math.exp(-.42*dt);puck.vz*=Math.exp(-.42*dt)
    if(lock<=0){
     let best=.81
@@ -202,7 +201,7 @@ function createYardHockey(school){
    const speed=Math.min(1,Math.hypot(a.vx,a.vz)/5)
    b.body.rotation.x=.09*speed
    b.legs.forEach((l,j)=>l.rotation.z=speed*.32*sin(clock*8+j*pi))
-   b.arms[1].rotation.x=-.55;b.arms[0].rotation.x=-.25
+   b.grip()
   }
   disk.position.set(puck.x,.153,puck.z)
   const ratio=innerWidth/innerHeight,h=Math.max(11.3,8.4/ratio)
@@ -210,5 +209,5 @@ function createYardHockey(school){
   dome.position.set(-50,26,-.5)
   renderer.render(scene,view)
  }
- return {open,key,frame,get active(){return !!state}}
+ return {leave,open,key,frame,get active(){return !!state}}
 }

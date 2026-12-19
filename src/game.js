@@ -20,6 +20,30 @@ const resources=createDvorResources([cube,ico,orb,tube,cone,lit,glow]);
 const B=(...a)=>obj(cube,...a),D=(...a)=>obj(orb,...a),I=(...a)=>obj(ico,...a),C=(...a)=>obj(tube,...a);
 function rod(x,y,z,X,Y,Z,r,c,m=lit){let v=new V(X-x,Y-y,Z-z),o=C((x+X)/2,(y+Y)/2,(z+Z)/2,r,v.length(),r,c,m);o.quaternion.setFromUnitVectors(new V(0,1,0),v.normalize());return o}
 // Batch rigid pieces in local coordinates
+function fitHockeyStick(kid){
+ const old=parent
+ parent=group(0,0,0,0,kid.root)
+ const top=new V(-.215,1.035,.294),heel=new V(.49,-.086,.94)
+ const point=u=>top.clone().lerp(heel,u)
+ for(const [a,b,r,c] of [[0,.16,.022,ink],[.16,.91,.019,0xa77348],[.91,.965,.021,ink]]){
+  rod(...point(a).toArray(),...point(b).toArray(),r,c)
+ }
+ // Flat heel, tangent bottom edge and radiused toe in the plane of the blade.
+ const shape=new T.Shape()
+ shape.moveTo(-.04,.09);shape.lineTo(.004,.10)
+ shape.quadraticCurveTo(.018,.068,.091,.073)
+ shape.lineTo(.397,.085);shape.quadraticCurveTo(.452,.084,.45,.044)
+ shape.quadraticCurveTo(.45,.001,.399,0);shape.lineTo(.065,0)
+ shape.quadraticCurveTo(-.025,0,-.04,.09)
+ const blade=new T.ExtrudeGeometry(shape,{depth:.023,bevelEnabled:false,curveSegments:4})
+ obj(blade,.488,-.093,.935,1,1,1,ink).rotation.y=-2.68
+ bake(parent);blade.dispose();parent=old
+ kid.grip=()=>kid.arms.forEach((arm,i)=>{
+  const hand=point(i?.355:.125).applyAxisAngle(new V(1,0,0),-kid.body.rotation.x)
+  arm.quaternion.setFromUnitVectors(new V(0,-.405,.047).normalize(),hand.sub(arm.position).normalize())
+ })
+ kid.grip()
+}
 function bake(g,shadow=true){g.updateWorldMatrix(true,true);const inv=g.matrixWorld.clone().invert(),sets=new Map(),v=new V(),col=new T.Color();
 g.traverse(o=>{if(!o.isMesh)return;let mat=o.material;if(!sets.has(mat))sets.set(mat,[[],[]]);let [p,c]=sets.get(mat),m=inv.clone().multiply(o.matrixWorld),a=o.geometry.attributes.position,idx=o.geometry.index;col.set(o.userData.c)
 for(let i=0;i<(idx?idx.count:a.count);i++){v.fromBufferAttribute(a,idx?idx.getX(i):i).applyMatrix4(m);p.push(v.x,v.y,v.z);c.push(col.r,col.g,col.b)}});g.clear();
@@ -37,13 +61,14 @@ function halo(x,y,z,r){let s=new T.Sprite(new T.SpriteMaterial({map:soft,color:0
 function shade(p,w,d,x=0,z=0){let o=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:soft,color:0x202254,depthWrite:false,transparent:true,opacity:.6}));o.rotation.x=-pi/2;o.position.set(x,.041,z);p.add(o);return o}
 const path=[[-10,-11,0,5],[0,5,9,-11],[0,5,3,17],[3,17,3,22],[-10,-11,11,-12],[-12,1,12,2],[-9,-11,-12,9],[-4,-7,7,-4]];
 function dist(x,z,[a,b,c,d]){let u=c-a,v=d-b,q=clamp(((x-a)*u+(z-b)*v)/(u*u+v*v),0,1);return Math.hypot(x-a-u*q,z-b-v*q)}
+const trackShade=createTracks()
 let grid=new T.PlaneGeometry(76,76,238,238).rotateX(-pi/2).toNonIndexed(),pos=grid.attributes.position,cols=[];
 for(let i=0;i<pos.count;i+=3){let x=pos.getX(i),z=pos.getZ(i),t=Math.min(...path.map(p=>dist(x,z,p))),c=new T.Color(snow).multiplyScalar(rr(.94,1.03)*(t<rr(.54,1.04)?.83:1));for(let j=i;j<i+3;j++){let X=pos.getX(j),Z=pos.getZ(j);pos.setY(j,.011*sin(X*13+Z*47)+.009*cos(X*61-Z*11));cols.push(c.r,c.g,c.b)}}
 grid.setAttribute('color',new T.Float32BufferAttribute(cols,3));grid.computeVertexNormals();let ground=new T.Mesh(grid,lit);ground.receiveShadow=true;scene.add(ground);
 parent=group();for(let p of path)for(let j=0;j<100;j++){let u=rnd();I(p[0]+(p[2]-p[0])*u+rr(-1,1),.016,p[1]+(p[3]-p[1])*u+rr(-1,1),rr(.035,.09),.009,rr(.07,.15),pick([0x96a4dc,0xa3b3e8,0xadbbf1])).rotation.y=rr(-1,1)}
 function bank(...args){return snowMesh(D(...args))}
 const pathSnow=bake(parent,false).children[0];parent=group(0,0,0,0,scene);for(let i=0;i<460;i++){let x=rr(-22,22),z=rr(-20,18);if(Math.abs(x)<17&&z<15&&z>-15)continue;const w=rr(.6,2.2),h=rr(.3,.98),d=rr(.6,1.9)
- if(z>=15){if(x<3&&z+d>18.42)continue;if(Math.abs(x-3)>w+1.22)bank(x,-.21,z,w,h,d,snow)}
+ if(x>15&&z>14&&z>16-h-d)continue;if(z>=15){if(x<3&&z+d>18.42)continue;if(Math.abs(x-3)>w+1.22)bank(x,-.21,z,w,h,d,snow)}
  else bank(x,x>6&&z< -6?-.94:-.21,z,w,h,d,snow)}
 bake(parent,false);parent=scene;
 function twilight(){
@@ -73,12 +98,12 @@ function skyFrame(clock){
 const field=group(0,0,0,0,scene)
 function snowOutskirts(left,right,back,front){
  const w=right-left,d=front-back
- const geo=new T.PlaneGeometry(w,d,Math.ceil(w/1.14),Math.ceil(d/1.14)).rotateX(-pi/2).translate((left+right)/2,0,(front+back)/2).toNonIndexed()
+ const geo=new T.PlaneGeometry(w,d,Math.ceil(w/(back===38||back===20?.34:1.14)),Math.ceil(d/(back===38||back===20?.34:1.14))).rotateX(-pi/2).translate((left+right)/2,0,(front+back)/2).toNonIndexed()
  const v=geo.attributes.position,c=new Float32Array(v.count*3)
  const base=new T.Color(snow),cool=new T.Color(snow)
  for(let i=0;i<v.count;i+=3){
   const X=v.getX(i),Z=v.getZ(i),fade=clamp((Math.max(-X,Z)-34)/10,0,1)
-  const col=base.clone().lerp(cool,fade).multiplyScalar(.982+.039*sin(X*39+Z*77+i))
+  const col=base.clone().lerp(cool,fade).multiplyScalar((.982+.039*sin(X*39+Z*77+i))*trackShade(X,Z))
   for(let j=i;j<i+3;j++){
    const x=v.getX(j),z=v.getZ(j)
    v.setY(j,.011*sin(x*13+z*47)+.009*cos(x*61-z*11))
@@ -88,7 +113,7 @@ function snowOutskirts(left,right,back,front){
  geo.setAttribute('color',new T.BufferAttribute(c,3));geo.computeVertexNormals()
  field.add(new T.Mesh(geo,lit))
 }
-snowOutskirts(-195,150,-155,-38);snowOutskirts(38,150,-38,150)
+snowOutskirts(-195,150,-155,-38);snowOutskirts(38,58,20,56);snowOutskirts(38,58,-38,20);snowOutskirts(38,58,56,150);snowOutskirts(58,150,-38,150)
 snowOutskirts(-195,38,56,150);snowOutskirts(-28,38,38,56)
 snowOutskirts(-195,-83,-38,56);snowOutskirts(-83,-38,-38,-14)
 // Reserve actual building footprints for both skyline generators.
@@ -104,6 +129,7 @@ reserveLot(3,0,0,55,62)
 // Left of the boulevard: staggered street fronts beyond the playing field.
 const streetFronts=[[-18,42,pi,18,6],[-30,70,pi+.035,22,8],[-6,59,pi-.08,18,7],[-55,73,pi,20,6],[-79,69,pi-.06,21,8]]
 for(const [x,z,a,w] of streetFronts)skylineLots.push({x,z,axes:[[cos(a),-sin(a)],[sin(a),cos(a)]],w:w/2+.6,d:4.6})
+skylineLots.push({x:53,z:54,axes:[[.7071,-.7071],[.7071,.7071]],w:25,d:44})
 const distant=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
 parent=group()
 for(let row=0;row<2;row++){
@@ -150,7 +176,7 @@ function edge(x,z,length,a){at(x,0,z,a,()=>{
    const r=rr(.8,1.53),h=rr(.29,.64),d=rr(.62,1.1)
    const bed=gaps.some(([lo,hi])=>i>=lo&&i<=hi)
    const clear=(x< -18&&i>=14&&i<=18)||x===18.8&&i<4||z>16&&i>=18&&i<=24
-   if(!clear){
+   if(!clear&&!(z>16&&i>=32)&&!(x===18.8&&i>=22)){
      bank(i,-.07,outside*.39,r+.38,h*.83,d*.85,snow)
      bank(i+.64,-.12,outside*(z>16&&i<18?.49:.91),r+.69,h+.13,d,0xb6c6f4)
      if(bed||i%8===2){
@@ -173,7 +199,7 @@ function edge(x,z,length,a){at(x,0,z,a,()=>{
 })}
 for(const [x,w] of [[-12.5,5],[8.5,5]])block(x,17.35,w,.09)
 for(let i=0;i<=32;i+=8)block(-18+i+.9+sin(i*3.4-18)*.81,17.35+(i<18?.51:1.46+.93*sin(-18+i)),.29,.29)
-for(let x of [21.2]){
+for(let x of []){
  B(x,.49,20.4,.14,1,6.6,0x485469)
  B(x,1,20.4,.2,.08,6.6,snow)
 }
@@ -319,6 +345,7 @@ B(0,.5,-.4,28,1,.8,0x948d99);
 for(let side of [-1,1])B(13.49*side,7,-.4,1.03,14,.8,0x948d99);B(0,.33,-3,28.18,.66,6.24,0x57566a)
 for(let j=0;j<5;j++){let y=1.76+j*2.65;B(0,y+1.325,-.401,28,1.16,.8,0x948d99);
 for(let i=-5;i<=5;i++){let X=i*2.48;for(let side of [-1,1])B(X+side*1.023,y,-.4,.44,1.53,.8,0x948d99);
+if((id===0&&i===-5)||(id===3&&i===5)){B(X,y,-.4,2,1.55,.8,0x948d99);continue}
 if(!j&&(main&&!i||id===4&&Math.abs(i)<=1))continue;
 B(X+1.22,y,-.005,.026,2.66,.038,0x655f71);const room=rooms.get(j*11+i+5),{type,n,tone}=room
 const on=type!=='dark'&&type!=='tv'&&(type!=='lights'||tone===0)
@@ -470,7 +497,7 @@ function plant(x,z,s,kind,far=false){
 }
 for(let [x,z,s,k] of [[-5.46,6.42,1.08,'birch'],[7.6,7.6,1.12,'lime'],[.7,-13,.96,'poplar'],[16.88,1.8,1.03,'birch'],[-16.85,.75,1.04,'lime'],[-15.6,10.4,.89,'birch'],[12,8,1,'birch'],[-8,15,1.12,'poplar'],[10,15,.94,'lime']])plant(x,z,s,k)
 for(let i=0;i<13;i++)plant(rr(-14,18),rr(-24,-21),rr(.96,1.32),['poplar','birch','lime'][i%3],true)
-function lamp(x,z){solid(x,z,.24,.24,0,()=>{C(0,2.3,0,.064,4.6,.064,ink);C(0,.6,0,.096,1.2,.096,steel);rod(0,4.45,0,.74,4.72,0,.054,ink);C(.72,4.62,0,.35,.16,.35,ink);D(.72,4.5,0,.28,.1,.28,0xffee9e,glow)},true);heat(x+.72,3.96,z,43,8);halo(x+.72,4.4,z,3.8)}
+function lamp(x,z,a=0){solid(x,z,.24,.24,a,()=>{C(0,2.3,0,.064,4.6,.064,ink);C(0,.6,0,.096,1.2,.096,steel);rod(0,4.45,0,.74,4.72,0,.054,ink);C(.72,4.62,0,.35,.16,.35,ink);D(.72,4.5,0,.28,.1,.28,0xffee9e,glow)},true);heat(x+.72*cos(a),3.96,z-.72*sin(a),43,8);halo(x+.72*cos(a),4.4,z-.72*sin(a),3.8)}
 lamp(2,-10.6);lamp(13,3);lamp(-9.8,2);lamp(3.58,.62)
 solid(-6.9,-11.22,2.57,.76,.22,()=>{for(let x of [-1,1]){B(x,.27,0,.12,.54,.59,ink);B(x,.67,-.25,.085,.94,.09,ink)}for(let y of [.73,.99])B(0,y,-.3,2.55,.21,.09,wood);B(0,.52,0,2.56,.11,.62,wood)})
 walkable('car',8.68,-11.3,4.05,1.78,.21,()=>{let orange=0xd66b21;B(0,.63,0,4.05,.64,1.7,orange);B(-.18,1.15,0,2.14,.58,1.52,0x30324a);B(-.18,1.48,0,2.3,.13,1.65,orange);B(-.18,1.57,0,2.34,.07,1.64,snow);B(1.46,.96,0,1,.05,1.35,ink);B(1.16,1.39,0,1.16,.09,1.62,orange).rotation.z=1.09;B(2.05,.72,0,.04,.28,1.59,ink)
@@ -857,11 +884,19 @@ function update(dt){
     g.rotation.x+=dt*o.spin.x;g.rotation.y+=dt*o.spin.y;g.rotation.z+=dt*o.spin.z
   }
 }
-return {targets,prompt,use,approach,pushOut,update,ballHit,get busy(){return !!kick||building>=0},get standing(){return levels>0},stop(){kick=second=null;run=0}}
+function restore(){
+ kick=second=null;run=0;building=-1;levels=3;lastHit=-10
+ for(const item of loose)item.g.visible=false
+ loose.length=0
+ for(const o of parts){o.g.visible=true;o.g.position.copy(o.home);o.g.rotation.set(0,0,0);o.g.scale.setScalar(1)}
+ sync()
+}
+return {restore,targets,prompt,use,approach,pushOut,update,ballHit,get busy(){return !!kick||building>=0},get standing(){return levels>0},stop(){kick=second=null;run=0}}
 })()
 const flakes=new Float32Array(3900);for(let j=0;j<flakes.length;j++)flakes[j]=j%3===1?rr(0,11):rr(-26,26)
 let fg=new T.BufferGeometry();fg.setAttribute('position',new T.BufferAttribute(flakes,3));let flurry=new T.Points(fg,new T.PointsMaterial({color:0xffffff,size:.041,transparent:true,opacity:.67,depthWrite:false}));scene.add(flurry)
 // The oldest footprint is replaced first. Lifetime is measured in seconds.
+let t=0;
 const trackSettings={seconds:60,limit:384}
 const trackClock={value:0},trackLife={value:trackSettings.seconds}
 const trackBirth=new T.InstancedBufferAttribute(new Float32Array(trackSettings.limit),1)
@@ -899,7 +934,7 @@ function print(x,z,a,height=surfaceAt(x,z)){
    const lift=center.y===0?.026:.009
    dummy.matrix.set(c*.15,0,s*.256,X,dx*.15,.006,dz*.256,center.y+lift,-s*.15,0,c*.256,Z,0,0,0,1)
    const slot=mark++%trackSettings.limit
-   trackBirth.setX(slot,performance.now()/1000);trackBirth.needsUpdate=true
+   trackBirth.setX(slot,t);trackBirth.needsUpdate=true
    tracks.setMatrixAt(slot,dummy.matrix)
    tracks.count=Math.min(mark,trackSettings.limit);tracks.instanceMatrix.needsUpdate=true
    return
@@ -949,7 +984,7 @@ mixer.ontoggle=()=>{if(!mixer.open&&mixer.contains(document.activeElement))docum
 function unlock(){
 if(!window.AudioContext)return
 if(!audio){
-audio=new AudioContext();master=audio.createGain();master.gain.value=muted?0:levels[0]/100;master.connect(audio.destination);radio=bus();garage=bus()
+audio=new AudioContext();master=audio.createGain();master.gain.value=muted?0:levels[0]/100;master.connect(audio.destination);radio=bus();garage=bus();yardAudio.load()
 for(let [name,str] of Object.entries(wav)){let bytes=Uint8Array.from(atob(str),c=>c.charCodeAt(0));audio.decodeAudioData(bytes.buffer).then(b=>voices[name]=b).catch(()=>{})}
 const rate=audio.sampleRate
 noise=audio.createBuffer(1,rate,rate);let whiteNoise=noise.getChannelData(0);for(let i=0;i<rate;i++)whiteNoise[i]=2*Math.random()-1
@@ -983,8 +1018,8 @@ let tv=0,menVol=range(11,-11,10);for(const {world} of tvRooms)if(world.y<3)tv=Ma
 radio.gain.setTargetAtTime(tv*.38,now,.13);garage.gain.setTargetAtTime(menVol*.96,now,.12)
 if(now>birdAt&&range(-7,-9.5,15)>.02){let f=rr(2050,2650),v=range(-7,-9.5,15);for(let i=0;i<2;i++)tone(f+i*110,f*(i%2?1.19:.83),.19,.048*v,i*.23);birdAt=now+rr(3.8,8)}
 if(now>carAt){car();carAt=now+rr(16,27)}
-if(tv>.38&&now>weatherAt&&!speaker){speak('weather',.87,1,false,radio);weatherAt=now+29}
-if(menVol>.31&&now>chatAt&&!speaker){let i=chat++%4;speak(['key','reply','frost','start'][i],1.17,i%2?.95:1.025,false,garage);chatAt=now+[2.91,14,2.8,18][i]}
+yardAudio.street();if(tv>.38&&now>weatherAt&&!speaker){speak('weather',.87,1,false,radio);weatherAt=now+29}
+if(menVol>.31&&now>chatAt&&!speaker&&!yardAudio.busy){let i=chat++%4;speak(['key','reply','frost','start'][i],1.17,i%2?.95:1.025,false,garage);chatAt=now+[2.91,14,2.8,18][i]}
 }
 $('sound').onclick=()=>{unlock();muted=!muted;master.gain.value=muted?0:levels[0]/100;$('sound').textContent=muted?'Звук выкл.':'Звук вкл.';$('sound').blur()}
 
@@ -1072,7 +1107,7 @@ if(show){if(audio)[660,880,990,1320].forEach((v,j)=>tone(v,v*.995,.76,.085,j*.14
 }
 function treeFrame(){
 pendants.forEach((o,i)=>{o.visible=state(i)===2;o.rotation.z=.067*sin(t*2.2+i);o.rotation.y=.12*cos(t*1.4+i)})
-if(audio&&!muted&&t>nextKid&&Math.hypot(p.x,p.z+1.6)<7.6&&!speaker){
+if(audio&&!muted&&t>nextKid&&!yardAudio.busy&&Math.hypot(p.x,p.z+1.6)<7.6&&!speaker){
 let j=kidLine++%5
 speak(['snow','fort','here','oneMore','catchit'][j],.77-.075*Math.hypot(p.x,p.z+1.6),[1.06,1.12,1.08,1.11,1.055][j])
 nextKid=t+[2.65,2.35,13,2.65,16][j]}
@@ -1082,7 +1117,7 @@ $('route').hidden=Math.hypot(p.x-evergreen.x,p.z-evergreen.z)<3.15
 }else $('route').hidden=true
 }
 function chatter(hit){
-if(audio&&!speaker&&t>nextKid){speak(hit?'nice':'miss',.63,hit?1.06:1.12);nextKid=t+rr(7,12)}
+if(audio&&!speaker&&!yardAudio.busy&&t>nextKid){speak(hit?'nice':'miss',.63,hit?1.06:1.12);nextKid=t+rr(7,12)}
 }
 awardLabel()
 let net=null
@@ -1158,13 +1193,15 @@ if(net.host)transmit({type:'start'})
 beginMatch();let n=net;n.wait=n.super=0;n.remote=[0,0,false];n.last=performance.now();n.since=0
 clearInterval(n.loop)
 n.loop=setInterval(()=>{
-if(net!==n||mode!=='play')return
+if(net!==n||mode!=='play'||paused||n.paused)return
 let now=performance.now(),dt=clamp((now-n.last)/1000,0,.1);n.last=now
 if(n.host){playRound(dt);n.since+=dt;if(n.since>=.044||mode!=='play'){sendState();n.since=0}}
 else transmit({type:'move',v:inputVector()})
 },1000/40)
 }
 function receive(m){
+if(m.type==='pause'&&typeof m.value==='boolean'){net.paused=m.value;return}
+if((paused||net.paused)&&mode==='play')return
 if(net.host){
 if(mode!=='play')return
 if(m.type==='move'&&Array.isArray(m.v)&&m.v.length===3&&m.v.slice(0,2).every(Number.isFinite)){
@@ -1362,7 +1399,7 @@ for(let j=1;j<flakes.length;j+=3){flakes[j]-=dt*.58;if(flakes[j]<0)flakes[j]=10}
 projectArena();renderer.render(arena,arenaCamera)
 }
 
-let t=0,angle=pi,keys={},step=0,stride=0,joy=[0,0],ride=-1,message='',until=0,focus=null,started=0;
+let angle=pi,keys={},step=0,stride=0,joy=[0,0],ride=-1,message='',until=0,focus=null,started=0;
 ﻿let liftOff=0,air=false,vy=0,slide='',seatedNow=false
 $('rescue').onclick=reset
 function reset(){
@@ -1903,7 +1940,15 @@ if(id===4)iceScene(dt)
 if(playing&&toastTime>clock){let top=id===3?412:id===4?65:id===2?66:556;rect(167,top,466,46,navy,17);text(toast,400,top+23,19,gold)}
 if(!playing&&!stage9)rect(0,0,800,620,'#101b3860')
 }
-return {open,input,frame:frame2,get racing(){return active&&playing&&id===1},get active(){return active}}
+function pauseSound(flag){
+ if(!motorClip)return
+ if(flag){clearTimeout(motorStop);motorClip.pause()}
+ else if(active&&playing&&!muted){
+  motorClip.play().catch(()=>{})
+  if(motorClip.src.endsWith('crank.mp3'))motorStop=setTimeout(stopMotorClip,Math.max(0,1650-motorClip.currentTime*1000))
+ }
+}
+return {leave,pauseSound,open,input,frame:frame2,get racing(){return active&&playing&&id===1},get active(){return active}}
 })()
 // Snow-topped shipping crates form a staircase to the brown garage.
 for(let j=0;j<3;j++){
@@ -1998,7 +2043,7 @@ function eaves(row){
  m.position.set(9.4+4.92*row,0,-17.3);m.rotation.y=-.04;scene.add(m)
 }
 const spots=yardZone.spots;spots.push(...[[-9.8,-10.37,'Подняться домой',null,'flat'],[14.32,-13.43,'Сбить сосульки',null,'icequest'],[7.3,3.55,'Скатиться по льду',null,'ice'],[10.02,-2.87,'Подняться по ступеням и съехать',null,'stairs'],[-7.36,.69,'Залезть по лестнице и съехать',null,'metal'],[-6.9,-11.22,'Помочь бабушкам · Снегирь на обеде','— Привет! Только шапку не снимай!','cold'],[11,-10.6,'Заглянуть под капот','— Дядь Коль, вас домой зовут!   — Уже иду!','ok'],[-1.53,-2.3,'Сыграть в снежки','— Чур, я за крепостью!','fort'],[1,-.94,'Сыграть в снежки','— Давай с нами!','here'],[4.04,5.95,'Гонка на санках',null,'sled']]);
-function near(){focus=null;if(!air&&ride<0&&p.z>20.95&&Math.abs(p.x-3)<1.18){focus=[0,0,"Войти в магазин",null,"shop"];return}if(air||frosty.busy||p.y>2.25)return;
+function near(){focus=!air&&ride<0?rental.focus():null;if(focus)return;if(!air&&ride<0&&p.z>20.95&&Math.abs(p.x-3)<1.18){focus=[0,0,"Войти в магазин",null,"shop"];return}if(air||frosty.busy||p.y>2.25)return;
 if(p.y>1.48&&Math.hypot(p.x+6.5,p.z-1.15)<.95){focus=[0,0,'Скатиться с горки',null,'metalTop'];return}
 if(p.y>1.5&&Math.hypot(p.x-9.1,p.z+.85)<1.27){focus=[0,0,'Скатиться по льду',null,'iceTop'];return}
 if(notePaper.visible&&p.z<-20.12&&Math.hypot(p.x-notePaper.position.x,p.z-notePaper.position.z)<1.36){
@@ -2009,17 +2054,17 @@ if(snowmanPrompt){focus=[0,0,snowmanPrompt,null,'snowman'];return}
 if(p.distanceTo(evergreen)<3.15&&chosenToy()>=0){focus=[0,0,(pocket()>=0?'Повесить ':'Снять ')+toys[chosenToy()],null,'tree'];return}
 focus=world.nearest('courtyard',p,2.2,spot=>!(p.y>.1&&["stairs","ice","metal"].includes(spot[4])))}
 let approach=new V()
-function action(){if(school.active){if(angel<0&&!packing&&!flightBall)school.act();return}if(shop.active){shop.key("KeyE");return}if(angel>=0)return;unlock();if(mode)return;if(ride>=0||air)return;near();if(!focus)return;if(focus[4]==='yardNote'){
+function action(){if(school.active){if(angel<0&&!packing&&!flightBall)school.act();return}if(shop.active){shop.key("KeyE");return}if(angel>=0)return;unlock();if(mode)return;if(ride>=0||air)return;near();if(!focus)return;if(focus[4]==='rental'){rental.act(focus[3]);return}if(focus[4]==='yardNote'){
  const got=shop.takeYardNote()
  notePaper.visible=!shop.noteTaken
  message=got?'А это рубль! Хватит на что-нибудь в «Продуктах».':shop.noteTaken?'Уже в кармане.':'Не удалось сохранить. Попробуй ещё раз.'
  until=t+3.5;focus=null;return
 }if(focus[4]==='shop'){shop.enter();return}if(focus[4]==='snowman'){frosty.use();return}if(focus[4]==='flat'){comeHome();return}let quest={icequest:4,sled:1,cold:2,ok:3}[focus[4]];if(quest){miniGames.open(quest);return}if(focus[4]==='tree'){decorate();return}if(['here','fort'].includes(focus[4])){enterMatch();return}if(focus[3]){message=focus[3];until=t+3;if(focus[4])speak(focus[4],1,focus[4]==='here'?1.13:focus[4]==='fort'?1.34:1,true)}else{ride=0;slide=focus[4];approach.copy(p);until=0;if(slide==='metalTop'){ride=1.91;slide='metal'}else if(slide==='iceTop'){slide='ice';ride=.57}}}
-function jump(){if(angel>=0||frosty.busy)return;unlock();if(!air&&ride<0){liftOff=p.y;air=true;vy=6.26;crunch(.56)}}
+function jump(){if(rental.inside())return;if(angel>=0||frosty.busy)return;unlock();if(!air&&ride<0){liftOff=p.y;air=true;vy=6.26;crunch(.56)}}
 $('jump').onclick=jump
-onkeydown=e=>{if(hockey.active){hockey.key(e);return}if(menuOpen||shop.collection.input(e))return;if(shop.active){if(e.ctrlKey||e.altKey||e.metaKey)return;if(e.code==="Space"||e.code.startsWith("Arrow")||e.code==="Enter")e.preventDefault();if(!e.repeat){keys[e.code]=true;shop.key(e.code)}return}if(!$("retro").hidden){if(e.code==="Escape")powerOff();return}if(!indoors&&!mode&&!miniGames.active&&e.code==='KeyR'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){if(!e.repeat)reset();return}if(angel>=0||frosty.busy)return;if(e.ctrlKey||e.altKey||e.metaKey||e.target.tagName==='INPUT')return;if(e.repeat&&!keys[e.code]){if(e.code==="Space")e.preventDefault();return}unlock();keys[e.code]=true;if(e.code==='Space')e.preventDefault();if(indoors){if(e.target.tagName==='BUTTON'&&e.code==='Enter')return;if(!e.repeat)homeKey(e.code);return}if(e.repeat)return;if(miniGames.active){if(e.code==='Enter')e.preventDefault();miniGames.input(e.code);return}if(mode){duelKey(e.code);return}if(e.code==='KeyF')packSnow();if(e.code==='KeyG')makeAngel();if(e.code==='KeyE')action();if(e.code==='Space')jump();if(e.code==='KeyH')started=0}
+onkeydown=e=>{if(hockey.active){hockey.key(e);return}if(menuOpen||shop.collection.input(e)||rental.shelf.input(e))return;if(shop.active){if(e.ctrlKey||e.altKey||e.metaKey)return;if(e.code==="Space"||e.code.startsWith("Arrow")||e.code==="Enter")e.preventDefault();if(!e.repeat){keys[e.code]=true;shop.key(e.code)}return}if(!$("retro").hidden){if(e.code==="Escape")powerOff();return}if(!indoors&&!mode&&!miniGames.active&&e.code==='KeyR'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){if(!e.repeat)reset();return}if(angel>=0||frosty.busy)return;if(e.ctrlKey||e.altKey||e.metaKey||e.target.tagName==='INPUT')return;if(e.repeat&&!keys[e.code]){if(e.code==="Space")e.preventDefault();return}unlock();keys[e.code]=true;if(e.code==='Space')e.preventDefault();if(indoors){if(e.target.tagName==='BUTTON'&&e.code==='Enter')return;if(!e.repeat)homeKey(e.code);return}if(e.repeat)return;if(miniGames.active){if(e.code==='Enter')e.preventDefault();miniGames.input(e.code);return}if(mode){duelKey(e.code);return}if(e.code==='KeyF')packSnow();if(e.code==='KeyG')makeAngel();if(e.code==='KeyE')action();if(e.code==='Space')jump();if(e.code==='KeyH')started=0}
 
-onkeyup=e=>keys[e.code]=false;onblur=()=>{clearControls();if(audio)audio.suspend()};onfocus=()=>{if(audio&&!muted)audio.resume()}
+onkeyup=e=>keys[e.code]=false;onblur=()=>{clearControls();if(audio)audio.suspend()};onfocus=()=>{if(audio&&!muted&&!paused)audio.resume()}
 $('act').onclick=action;let pad=$('pad');pad.onpointerdown=e=>{unlock();pad.setPointerCapture(e.pointerId);pad.onpointermove(e)};pad.onpointermove=e=>{if(!pad.hasPointerCapture(e.pointerId))return;let r=pad.getBoundingClientRect(),x=e.clientX-r.left-56,z=e.clientY-r.top-56,k=Math.max(42,Math.hypot(x,z));joy=[x/k,z/k];$('stick').style.transform='translate('+joy[0]*35+'px,'+joy[1]*35+'px)'};pad.onlostpointercapture=()=>{joy=[0,0];$('stick').style.transform=''}
 // All walkable surfaces use their model's local X,Z axes.
 function walkable(kind,...args){
@@ -2055,9 +2100,9 @@ function collide(){
    let tx=p.x-evergreen.x,tz=p.z-evergreen.z,d=Math.hypot(tx,tz)
    if(d<2.34){p.x=evergreen.x+tx*2.34/(d||1);p.z=evergreen.z+(d?tz/d:1)*2.34}
    if(p.x< -17.7){p.x=Math.max(-80,p.x);p.z=clamp(p.z,-10.5,51.5)}else{
-   p.x=Math.min(p.x,yardZone.bounds.maxX)
+   if(p.x>17.35&&p.z>16.95){rental.limit()}else{p.x=Math.min(p.x,yardZone.bounds.maxX)
    if(p.z<-19.38&&p.x>15.6)p.x=Math.max(16.55,p.x)
-   p.z=clamp(p.z,p.x>=16.55?-22.36:yardZone.bounds.minZ,yardZone.bounds.maxZ)
+   p.z=clamp(p.z,p.x>=16.55?-22.36:yardZone.bounds.minZ,yardZone.bounds.maxZ)}
    if(p.x<4.4)p.z=Math.max(p.z,-11.08-(p.x+10)*.224)}
    for(let o of obstacles){
      let dx=p.x-o.x,dz=p.z-o.z,x=dx*o.c-dz*o.s,z=dx*o.s+dz*o.c
@@ -2084,6 +2129,7 @@ function collide(){
 }
 // Small substeps keep a fast jump from passing through narrow edges.
 function yardStep(dt,vx,vz){
+ if(rental.inside())floorStep(dt*vx,dt*vz,true)
  const count=Math.ceil(dt*100),q=dt/count
  for(let i=0;i<count;i++){
    if(air&&vy<=0){
@@ -2130,7 +2176,7 @@ function yardMotion(dt,x,z,len,speed){
  const delta=Math.hypot(p.x-ox,p.z-oz)
  if(delta<.0005||air)return false
  stride+=delta;step+=delta*(speed>4?2.38:3.38)
- if(stride>(speed>4?1.32:.93)){print(p.x,p.z,angle,p.y);crunch();stride=0}
+ if(stride>(speed>4?1.32:.93)){if(!rental.inside()){print(p.x,p.z,angle,p.y);crunch()}stride=0}
  return true
 }
 let offset=0,yaw=0,pitch=.407,arm=8.2,drag=null
@@ -2154,8 +2200,8 @@ function fallbackCapture(d){
  try{if(!canvas.hasPointerCapture(d.id))canvas.setPointerCapture(d.id)}catch{}
 }
 canvas.onpointerdown=e=>{
- if(indoors||miniGames.active||shop.inspect||shop.collection.active)return;unlock()
- if(mode){if(mode==='play')shoot(e.button===2,aim(e));return}
+ if(indoors||miniGames.active||shop.inspect||shop.collection.active||rental.shelf.active)return;unlock()
+ if(mode){if(mode==='play'&&!net?.paused)shoot(e.button===2,aim(e));return}
  if(drag||e.button!==0&&e.button!==2)return
  const d=drag={id:e.pointerId,x:e.clientX,y:e.clientY,mouse:e.pointerType==='mouse',pending:false}
  document.body.classList.add('looking')
@@ -2471,7 +2517,7 @@ shop.station.toYard();indoors=false;world.enter('courtyard');document.body.class
 changeModel(outfit,scene,new V(-9.47,0,-8.36),0)
 air=false;vy=0;keys={};joy=[0,0];angle=0;yaw=pi+.23;pitch=.42;offset=0;arm=1.45;until=0;started=0;camera(1);crunch()
 }
-function comeHome(){if(!indoors)shop.allowance();packing=0;flightBall=null;powderBall.visible=false;$('pack').textContent="F · Слепить";
+function comeHome(fromMenu=false){if(!indoors&&fromMenu!==true)shop.allowance();packing=0;flightBall=null;powderBall.visible=false;$('pack').textContent="F · Слепить";
 endLook();indoors=true;if(!menuOpen)shop.station.play();world.enter('apartment');ready=false;keys={};joy=[0,0];until=0
 document.body.classList.add('indoor')
 if(speaker)speaker.stop()
@@ -2502,6 +2548,7 @@ f.src='play.html';$('tube').append(f)
 }
 addEventListener('message',e=>{
 if(e.origin!==location.origin||!playerFrame||e.source!==playerFrame.contentWindow)return
+if(e.data==='pauseGame'){pauseUI.open();return}
 if(e.data==='error'){eject();$('cartMsg').textContent='Не удалось загрузить эмулятор. Проверь подключение.';return}if(e.data==='off')powerOff()
 if(e.data==='playing'){$('crtStatus').textContent='Enter · Start   /   Стрелки   /   S X Z · A B C';playerFrame.focus()}
 })
@@ -2594,9 +2641,11 @@ powderBall.scale.setScalar(.125);scene.add(powderBall);powderBall.visible=false
 const splats=[]
 function funHint(s){message=s;until=t+1.6}
 function snowReady(){
+ if(rental.inside())return false
  return !indoors&&!mode&&!miniGames.active&&!hockey.active&&!frosty.busy&&!air&&ride<0&&angel<0&&!flightBall&&(!school.active||school.snow())
 }
 function angelSpace(){
+ if(p.x>26||p.z>31)return false
  return p.y<=.01&&(!school.active||school.snow(1.12))&&!(frosty.standing&&Math.hypot(p.x+11,p.z-5)<1.72)&&!obstacles.some(o=>{
   const x=p.x-o.x,z=p.z-o.z
   return Math.abs(x*o.c-z*o.s)<o.w+1.08&&Math.abs(z*o.c+x*o.s)<o.d+1.08
@@ -2644,6 +2693,7 @@ const snowRelief=(()=>{
   expanded.setAttribute(key,new T.BufferAttribute(data,3))
  }
  const pos=expanded.attributes.position,cols=expanded.attributes.color.array
+ for(let i=0;i<pos.count;i+=3){const m=trackShade(pos.getX(i),pos.getZ(i));if(m<1&&cols[i*3+2]>.934)for(let j=0;j<9;j++)cols[i*3+j]*=m}
  const surface=new T.BufferGeometry(), kept=new T.BufferAttribute(new Uint32Array(pos.count),1)
  for(const [key,a] of Object.entries(expanded.attributes))surface.setAttribute(key,a)
  surface.setIndex(kept);kept.array.forEach((_,i)=>kept.array[i]=i)
@@ -2748,7 +2798,12 @@ const snowRelief=(()=>{
      tracks.instanceMatrix.needsUpdate=true
    }
  }
- return {update}
+ function clear(){
+  stamps.length=0;patch.visible=false;surface.setDrawRange(0,pos.count)
+  for(let i=0;i<pos.count;i++)kept.array[i]=i
+  kept.needsUpdate=true;grit.array.set(original);grit.needsUpdate=true
+ }
+ return {update,clear}
 })()
 function angelFrame(){
  let u=clamp((t-angel)/2.85,0,1),lean=T.MathUtils.smoothstep(Math.min(u,1-u)*6,0,1)
@@ -2809,22 +2864,77 @@ if(splats.length>32){let old=splats.shift();old.children.forEach(o=>o.geometry.d
 flightBall=null;powderBall.visible=false;crunch(.65)}
 }
 // Player-facing title screen. Never intercept multiplayer invitation links.
-let menuOpen=!invitation;
+let paused=false,menuOpen=!invitation;
 const menuCamera=new T.PerspectiveCamera(47,1,.07,158);
 const menuPanel=$('mainMenu'),menuDetails=$('menuDetails');
 let menuClock=0,menuSection='';
 function menuText(section,text){menuSection=section;menuDetails.hidden=false;menuDetails.textContent=text;}
 function menuSound(){muted=!muted;if(master)master.gain.value=muted?0:levels[0]/100;$('sound').textContent=muted?'Звук выкл.':'Звук вкл.';showMenuSettings();}
 function showMenuSettings(){menuText('settings','Звуки двора, шаги и голоса.');const b=document.createElement('button');b.textContent=muted?'Включить звук':'Выключить звук';b.onclick=menuSound;menuDetails.append(b);}
+function returnToTitle(clean){
+ menuOpen=true
+ if(hockey.active)hockey.leave()
+ if(shop.collection.active)shop.collection.close()
+ if(shop.active)shop.leave()
+ if(miniGames.active)miniGames.leave()
+ if(mode)leaveMatch()
+ if(!$('retro').hidden)powerOff()
+ if(dressing)closeWardrobe()
+ shop.station.stop()
+ clearControls();reset()
+ school.returnHome(clean)
+ if(clean){
+  t=step=0;swipe=-1;nextKid=3;kidLine=0;tuneAt=melody=0;earned=hung=false;prizes.fill(0);outfit=[0,0,0];draft=outfit.slice()
+  shop.resetInventory();notePaper.visible=true;rumourHeard=false;rumourEnd=0
+  for(const obj of pendants)obj.visible=false
+  frosty.restore();snowRelief.clear();mark=tracks.count=0
+  for(const pile of splats){scene.remove(pile);resources.disposeTree(pile)}
+  splats.length=0;radioOn=false;channel=0;tvDisplay.visible=false
+  if(location.hash==='#shop')history.replaceState(history.state,'',location.pathname+location.search)
+ }
+ comeHome(true);awardLabel();started=0;msgEnds=0;homeMsg='';focus=null
+ menuDetails.replaceChildren();menuDetails.hidden=true;menuSection=''
+ menuPanel.querySelector('nav').hidden=false
+ $('menuStart').disabled=!save.hasProgress()
+ $('menuStart').classList.toggle('menu-primary',!$('menuStart').disabled)
+ $('menuNew').classList.toggle('menu-primary',$('menuStart').disabled)
+ menuPanel.hidden=false;document.body.classList.add('main-menu-open')
+}
+function setupWalkMenu(){
+ const resume=$('menuStart'),fresh=$('menuNew'),nav=fresh.parentElement
+ const saved=save.hasProgress()
+ resume.disabled=!saved
+ ;(saved?resume:fresh).classList.add('menu-primary')
+ resume.onclick=()=>{if(save.hasProgress())beginWalk()}
+ fresh.onclick=()=>{
+  if(!save.hasProgress()){save.set('started.v1','1');beginWalk();return}
+  nav.hidden=true
+  menuText('reset','Начать заново? Текущий прогресс, покупки и коллекции будут удалены. Настройки звука сохранятся.')
+  const cancel=document.createElement('button'),confirm=document.createElement('button')
+  cancel.textContent='Отмена';confirm.textContent='Удалить прогресс и начать';confirm.className='resetGame'
+  cancel.onclick=()=>{nav.hidden=false;menuDetails.hidden=true;menuDetails.replaceChildren();menuSection='';fresh.focus()}
+  confirm.onclick=()=>{
+   if(!save.resetProgress()){
+    menuDetails.firstChild.textContent='Не удалось сбросить сохранение. Проверь доступ к хранилищу браузера.'
+    return
+   }
+   rental.reset();returnToTitle(true);beginWalk()
+  }
+  menuDetails.append(cancel,confirm);cancel.focus()
+ }
+ menuPanel.addEventListener('keydown',event=>{
+  if(event.code==='Escape'&&menuSection==='reset')menuDetails.querySelector('button')?.click()
+ })
+}
 function beginWalk(){if(!menuOpen)return;menuOpen=false;if(indoors)shop.station.play();menuPanel.hidden=true;document.body.classList.remove('main-menu-open');clearControls();unlock();if(master)master.gain.value=muted?0:levels[0]/100;document.activeElement?.blur();if(location.hash==='#shop'&&indoors){ready=true;outdoors();p.set(3,0,15);yaw=pi;pitch=.21;offset=-2.4;arm=5.76;camera(1)}}
-if(menuOpen){menuPanel.hidden=false;document.body.classList.add('main-menu-open');$('menuStart').onclick=beginWalk;$('menuSettings').onclick=showMenuSettings;$('menuControls').onclick=()=>menuText('controls','WASD / стрелки — движение. Shift — бег. Пробел — прыжок. Мышь с зажатой кнопкой — обзор. E — действие. F — снежок. G — снежный ангел. R — вернуться на старт.');$('menuAbout').onclick=()=>menuText('about','Зимняя прогулка в России начала девяностых. Гуляй, играй, собирай ёлочные игрушки или просто наслаждайся вечером. Таймера прогулки нет.');}
+if(menuOpen){menuPanel.hidden=false;document.body.classList.add('main-menu-open');setupWalkMenu();$('menuSettings').onclick=showMenuSettings;$('menuControls').onclick=()=>menuText('controls','WASD / стрелки — движение. Shift — бег. Пробел — прыжок. Мышь с зажатой кнопкой — обзор. E — действие. F — снежок. G — снежный ангел. R — вернуться на старт.');$('menuAbout').onclick=()=>menuText('about','Зимняя прогулка в России начала девяностых. Гуляй, играй, собирай ёлочные игрушки или просто наслаждайся вечером. Таймера прогулки нет.');}
 function drawMainMenu(dt){
  menuClock+=dt;menuCamera.aspect=innerWidth/innerHeight;menuCamera.updateProjectionMatrix();
  menuCamera.position.set(-4.8+.24*sin(menuClock*.15),3.4,6.5);menuCamera.lookAt(-10.6,1.85,-3.7);
  for(let i=0;i<flakes.length;i+=3){flakes[i]+=.11*dt;flakes[i+1]-=dt*(.43+i%5*.1);if(flakes[i+1]<0)flakes[i+1]=10;}fg.attributes.position.needsUpdate=true;
  dome.position.copy(menuCamera.position);renderer.render(scene,menuCamera);
 }
-const school=createSchoolYard();school.build()
+const school=createSchoolYard();school.build();const rental=buildRental()
 const hockey=createYardHockey(school)
 const shop=createShop(save)
 const notePaper=group(18.46,surfaceAt(18.46,-21.32),-21.32,-.42,scene)
@@ -2855,9 +2965,12 @@ function yardRumour(dt){
  }
 }
 if(indoors)comeHome();else {world.enter('courtyard');changeModel(outfit,scene,p,pi)}
+const pauseUI=setupPauseMenu()
 let last=performance.now()
-function frame(now){let dt=clamp((now-last)/1000,0,.055);last=now;
-if(!indoors&&!shop.active)shop.station.windowVolume(dt,!menuOpen&&!hockey.active&&!mode&&!miniGames.active&&!shop.collection.active)
+function frame(now){rental.tvTick();let dt=clamp((now-last)/1000,0,.055);last=now;
+if(paused){requestAnimationFrame(frame);return}
+if(rental.shelf.active){rental.shelf.draw(dt);requestAnimationFrame(frame);return}
+yardAudio.tick();if(!indoors&&!shop.active)shop.station.windowVolume(dt,!menuOpen&&!mode&&!miniGames.active&&!shop.collection.active)
 if(hockey.active){hockey.frame(dt);requestAnimationFrame(frame);return}if(menuOpen){drawMainMenu(dt);requestAnimationFrame(frame);return}if(shop.collection.active||!$('retro').hidden){requestAnimationFrame(frame);return}t+=dt;if(shop.active){shop.frame(dt);requestAnimationFrame(frame);return}if(indoors){roomFrame(dt);requestAnimationFrame(frame);return}if(miniGames.active){miniGames.frame(dt);requestAnimationFrame(frame);return}if(mode){duelFrame(dt);requestAnimationFrame(frame);return}
 let down=(a,b)=>keys[a]||keys[b]?1:0,x=down('KeyD','ArrowRight')-down('KeyA','ArrowLeft')+joy[0],z=down('KeyS','ArrowDown')-down('KeyW','ArrowUp')+joy[1],len=Math.hypot(x,z),speed=down('ShiftLeft','ShiftRight')||Math.hypot(...joy)>.92?5.6:3.04,moving=false;
 ﻿let lateral=x;x=x*cos(yaw)+z*sin(yaw);z=z*cos(yaw)-lateral*sin(yaw)
@@ -2926,11 +3039,11 @@ yardThrows(dt)
 men[0].body.rotation.x=.3+.04*sin(t*3);for(let l of men[0].legs)l.rotation.x=-men[0].body.rotation.x;men[0].body.position.z=-.83*sin(men[0].body.rotation.x);men[0].body.position.y=.83*(1-cos(men[0].body.rotation.x))
 for(let i=0;i<flakes.length;i+=3){flakes[i]+=.11*dt;flakes[i+1]-=dt*(.43+i%5*.1);if(flakes[i+1]<0){flakes[i+1]=10;flakes[i]=rr(-26,26)}}fg.attributes.position.needsUpdate=true;
 yardRumour(dt)
-near();school.frame(dt)
+near();school.frame(dt);rental.frame(dt)
 if(!focus&&!air&&ride<0&&angel<0&&until<t){
  if(p.y<.01&&Math.hypot(p.x-6.6,p.z+10.87)<1.55){message="Пробел · С багажника на крышу";until=t+.15}
 }
 let info=school.active?school.info():ride>=0?'':t<rumourEnd&&notePaper.visible?'— За коричневый гараж бумажку занесло. Я думал, фантик!':until>t?message:focus?'E  ·  '+focus[2]:frosty.standing&&!frosty.busy&&!packing&&angel<0&&!air&&Math.hypot(p.x+11,p.z-5)<4.8?'Shift · Разбегись в сторону снеговика':'';if($('hint').style.display!==(info?'block':'none'))$('hint').style.display=info?'block':'none';if($('hint').textContent!==info)$('hint').textContent=info;if($('help').style.opacity!==(started&&t-started>4?'0':'1'))$('help').style.opacity=started&&t-started>4?'0':'1';
 let minute=(1000+Math.floor(t/60))%1440;const clockText=String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');if($('time').textContent!==clockText)$('time').textContent=clockText
-frosty.approach(dt,len,speed);frosty.update(dt);snowFrame(dt);snowButtons();treeFrame();televisionFrame();ambience();camera(1-Math.exp(-12*dt));dome.position.copy(cam.position);skyFrame(t);trackClock.value=performance.now()/1000;shop.preview();renderer.render(scene,cam);if(packing===1)hero.body.position.z=0;finishTransition();requestAnimationFrame(frame)}
+frosty.approach(dt,len,speed);frosty.update(dt);snowFrame(dt);snowButtons();treeFrame();televisionFrame();ambience();camera(1-Math.exp(-12*dt));dome.position.copy(cam.position);skyFrame(t);trackClock.value=t;shop.preview();renderer.render(scene,cam);if(packing===1)hero.body.position.z=0;finishTransition();requestAnimationFrame(frame)}
 requestAnimationFrame(frame)

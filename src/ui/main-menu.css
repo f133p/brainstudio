@@ -14,3 +14,23 @@ body.main-menu-open>:not(canvas):not(#mainMenu):not(#dvorDiagnostics){display:no
 #menuDetails button{margin-top:8px}
 #mainMenu .menu-version{display:block;margin:22px 0;color:#bdc8e2;letter-spacing:.12em;font-size:10px}
 @media(max-width:650px){#mainMenu{align-items:flex-end;padding:24px;background:linear-gradient(0deg,#111a31f0 0%,#111a3180 75%,#111a3120 100%)}#mainMenu h1{font-size:56px;margin:12px 0}#mainMenu .menu-sub{margin-bottom:16px}#mainMenu nav{gap:6px}#mainMenu button{padding:10px 14px}}
+
+#mainMenu button:disabled{opacity:.46;cursor:default;outline:0;background:#17243bd9}
+#mainMenu nav[hidden]{display:none}
+#menuDetails .resetGame{background:#993c35;color:#fff}
+@media(max-height:640px){#mainMenu{padding:16px 6vw}#mainMenu h1{font-size:42px;margin:9px 0}#mainMenu .menu-sub{margin-bottom:10px}#mainMenu nav{gap:5px}#mainMenu button{padding:8px 14px}#mainMenu .menu-version{margin-top:9px}}
+
+body:not(.main-menu-open)>#pauseToggle{position:fixed!important;visibility:visible!important;display:block;pointer-events:auto;left:50%;top:13px;right:auto;transform:translateX(-50%);z-index:10100;font:700 13px system-ui;padding:9px 15px;background:#152542ed;color:#fff6df;border:0;border-radius:20px;white-space:nowrap}
+body:is(.busy,.duel,.rinkMode)>#pauseToggle{left:12px;transform:none}
+body.rinkMode>#pauseMenu{visibility:visible!important}
+#pauseMenu{position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(355px,92vw);max-height:94vh;border:1px solid #ffffff32;border-radius:22px;background:#172540;color:#fff5dd;padding:25px;z-index:10110;touch-action:pan-y}
+#pauseMenu,#pauseMenu *{cursor:auto!important}
+#pauseMenu::backdrop{background:#07112899;backdrop-filter:blur(4px)}
+#pauseMenu small{color:#ffd28c;font-weight:800;letter-spacing:.15em}
+#pauseMenu h2{font-size:34px;margin:9px 0 18px}
+#pauseMenu button{cursor:pointer!important;position:static;display:block;width:100%;text-align:left;padding:13px;margin-top:8px;background:#2c405d;border:0;border-radius:12px;color:#fff;font:700 16px system-ui}
+#pauseMenu button:hover,#pauseMenu button:focus-visible{outline:2px solid #ffdc9b}
+#pauseMenu #resumePlay{background:#ffd28c;color:#1b273d}
+#pauseMenu #confirmNew{background:#933e38}
+#pauseMenu [hidden],#pauseMenu:not([open]){display:none!important}
+@media(max-width:640px){body:not(.main-menu-open)>#pauseToggle{top:55px;left:8px;transform:none;font-size:11px;padding:7px}}
