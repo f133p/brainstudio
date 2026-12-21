@@ -18,16 +18,16 @@ function buildRental(){
   const base=group(u,0,v,-dir*pi/2,street),w=n*2.5,h=f*2.68+.45
   batch(base,()=>{
    const wall=[0x986f70,0x85839a,0x9c9091,0x7c8294][id]
-   const low=id?0:3.4
+   const low=id===1?3.05:id?0:3.4
    B(0,(h+low)/2,-4,w,h-low,8,wall)
    if(!id)for(const k of [-1,1])B(k*7.5,1.7,-4,5,3.4,8,wall)
    B(0,h,-4,w+.4,.24,8.4,snow);B(-2,h+.5,-4,4,1,2,grey)
-   if(id)B(0,.32,-4,w+.14,.64,8.14,grey)
+   if(id&&id!==1)B(0,.32,-4,w+.14,.64,8.14,grey)
    for(let side=0;side<4;side++)at(0,0,-4,side*pi/2,()=>{
     const count=side%2?3:n,z=side%2?w/2:4
     for(let j=0;j<f;j++)for(let i=0;i<count;i++){
      let x=(i-(count-1)/2)*2.5,y=1.72+j*2.68
-     if(!j&&!id&&side%2===0&&Math.abs(x)<5)continue
+     if(!j&&id===1)continue; if(!j&&!id&&side%2===0&&Math.abs(x)<5)continue
      if(!j&&!side&&i===1){
       B(x,1.1,z+.06,1.58,2.2,.11,0x33454a);B(x,2.36,z+.5,2.3,.16,1.2,grey);B(x,2.45,z+.5,2.34,.08,1.24,snow);B(x,2.16,z+.15,.4,.14,.22,cream,glow);continue
      }
@@ -42,12 +42,12 @@ function buildRental(){
     }
    })
   })
-  if(id)col(u+dir*4,v,8,w)
+  if(id===1)return base; if(id)col(u+dir*4,v,8,w)
   else for(const k of [-1,1])col(14,v+k*7.5,8,5)
   return base
  }
  const hall=tower(10,18,1,8,8,0)
- tower(-12,20,-1,7,9,1);tower(16,38,1,5,7,2);tower(-19,38,-1,5,10,3)
+ const club=buildClub(tower(-12,20,-1,7,9,1));tower(16,38,1,5,7,2);tower(-19,38,-1,5,10,3)
  function section(u,v,x,z){
   const len=Math.hypot(x-u,z-v),n=Math.ceil(len/.33)
   for(let j=0;j<=n;j++)B(u+(x-u)*j/n,.55,v+(z-v)*j/n,.066,1.1,.066,ink)
@@ -78,8 +78,10 @@ function buildRental(){
    // Land on the masonry between the first two side windows. The far end
    // lands on the blank corner strip, ahead of the first sill.
    const start=k>0?12.68:-14.68,end=k>0?16.19:-19.19
-   section(start,k>0?28.045:27.615,start, k>0?28.47:28.04)
-   section(start,k>0?28.47:28.04,end,31.16)
+   if(k>0){section(start,28.045,start,28.47);section(start,28.47,end,31.16)}
+   else { // Trim only the part formerly buried inside the solid tower.
+    const edge=28.75;section(start+(end-start)*(edge-28.04)/(31.16-28.04),edge,end,31.16)
+   }
    section(end,31.16,end,31.64)
    for(let j=0;j<5;j++){
     const x=k*(4.3+j*2.42),z=45.45+.45*cos(j)
@@ -104,13 +106,13 @@ function buildRental(){
   const railU=10.24,c=cos(-1.53),sn=sin(-1.53)
   const startV=(14.09+.05-c*(-5+s*railU)+sn*(18-s*railU))/(s*(c-sn))
   section(railU,startV,railU,6.955)
-  at(-4.12,0,20,-pi/2,()=>{
+  at(-4.12,0,16.8,-pi/2,()=>{
   for(let i=0;i<4;i++)B(0,.48+i*.195,0,2.55,.15,.13,wood)
   for(let x of [-1,1])B(x,.26,-.26,.11,.52,.6,ink)
   B(0,.49,-.28,2.6,.12,.62,wood)})
  },false)
- col(-4,20,.8,2.6);col(-1.5,44,35,.22)
- for(const [u,v] of [[-3,6],[-5.8,19],[5,29],[-4,39]])lamp(...pos(u,v),A+(u>0?pi:0))
+ col(-4,16.8,.8,2.6);col(-1.5,44,35,.22)
+ for(const [u,v] of [[-3,6],[-5.8,23.8],[5,29],[-4,39]])lamp(...pos(u,v),A+(u>0?pi:0))
  for(const [u,v] of [[6,10],[-7,13],[7,25],[-9,26],[9,35],[-9,39]])plant(...pos(u,v),.93,v%2?'birch':'lime')
  batch(street,()=>{
   for(let i=0;i<45;i++){
@@ -256,21 +258,21 @@ function buildRental(){
  function limit(){
   const u=U(),v=Vv()
   const max=v>12.5&&v<23.5?18:v>=28?15.68:v>=7?9.7:v>=4?9.91:Math.max(4,4.3+v)
-  const min=v>=27.5?-18.68:v>=11.10?-11.7:v>=5?-7.59:Math.min(-2.34,-2.34-v)
+  const min=v>11.25&&v<28.75?-20:v>=27.5?-18.68:v>=11.10?-11.7:v>=5?-7.59:Math.min(-2.34,-2.34-v)
   const [x,z]=pos(clamp(u,min,max),Math.min(v,43.65))
   p.x=x;p.z=z
  }
  function frame(dt){
   const u=U(),v=Vv(),here=inside()
-  if(!school.active)world.enter(here?'videoRental':v>2?'parkWalk':'courtyard')
+  if(!school.active)world.enter(club.inside()?'computerClub':here?'videoRental':v>2?'parkWalk':'courtyard')
   if(v>0&&Math.abs(u)<24)flurry.position.set(Math.max(0,p.x-16),0,Math.max(0,p.z-16))
   else flurry.position.set(0,0,0)
-  flurry.visible=!here
+  club.tick(dt);flurry.visible=!here&&!club.inside()
   actors.forEach((kid,i)=>{kid.body.rotation.y=.12*sin(t*1.4+i);kid.arms[1].rotation.x=-.3-.23*sin(t*1.5+i)})
  }
  let chosen=-1
  const owned=()=>shop.tapes
- function focus(){
+ function focus(){if(club.inside()||club.prompt())return club.prompt()
   const x=Vv()-18,z=10-U()
   const spot=(name,action)=>[0,0,name,action,'rental']
   if(Math.abs(x)<1.5&&Math.abs(z)<1.65)return spot(inside()?'Выйти из проката':'Войти в прокат','door')
@@ -290,7 +292,7 @@ function buildRental(){
   girl:['Что ищете?','«Титаник». Он говорит, что уже видел. А сам на первой кассете уснул!','Что посоветуешь?','«Маску». Я её уже наизусть знаю.'],
   seller:['Как взять фильм?','Выбирай коробку слева, а я тебе кассету достану.','Что сегодня берут?','«Терминатора». Только перемотай потом на начало, ладно?']
  }
- function act(a){
+ function act(a){if(typeof a==='string'&&a.startsWith('club')){club.act(a);return}
   until=0
   if(a==='door'){
    const leaving=inside(),[x,z]=pos(leaving?8.17:11.88,18)
@@ -304,7 +306,7 @@ function buildRental(){
   if(typeof a==="number"){shelf.enter(a);return}
   shop.collection.video(a,false)
  }
- return {tvTick,shelf,inside,limit,frame,focus,act,films,owned,lines,price:1,
+ return {club,tvTick,shelf,inside,limit,frame,focus,act,films,owned,lines,price:1,
   issue(i){
    if(i!==chosen)return 'Выбери коробку у полки.'
    const error=shop.rent(films[i][1],1)

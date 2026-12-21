@@ -1,0 +1,32 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>База • ПК-03</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px Tahoma,Arial;background:#008080;overflow:hidden;user-select:none}
+body[data-bg="1"]{background:radial-gradient(ellipse 90% 46% at 19% 111%,#356226 33%,#91b832 98%,transparent 99%),radial-gradient(ellipse 86% 42% at 91% 100%,#356827,#83ad38 98%,transparent 99%),linear-gradient(#2068bb,#a6e1ff 72%)}
+body[data-bg="2"]{background:repeating-linear-gradient(135deg,#233967 0 2px,#213660 2px 4px)}
+main{height:calc(100vh - 38px);padding:18px 9px}
+button,select{font:inherit;color:#101010;padding:5px 10px}button,footer,article,nav{background:#c0c0c0;border:0;box-shadow:inset 1px 1px white,inset -1px -1px #151515,inset 2px 2px #ddd,inset -2px -2px #777}
+button:active,.down,time,#preview,#grid,.score{box-shadow:inset 1px 1px #505050,inset -1px -1px white,inset 2px 2px #888}
+button:focus-visible{outline:1px dotted;outline-offset:-4px}
+main button{display:block;width:105px;height:94px;color:white;background:none;box-shadow:none;text-shadow:1px 1px #111;line-height:18px}
+main button:focus{background:#00008080;outline:1px dotted white}
+svg{width:38px;height:38px;display:block;margin:auto auto 6px;filter:drop-shadow(1px 2px 0 #0005)}
+footer{position:fixed;bottom:0;width:100%;display:flex;gap:6px;padding:4px;height:38px}
+#start{font-weight:bold;font-size:16px;padding:2px 9px}#start i{display:inline-block;width:16px;height:15px;transform:skew(-12deg);background:conic-gradient(#4ca943 25%,#ffdc33 0 50%,#2673d5 0 75%,#d94022 0);border:1px solid black;vertical-align:-2px}
+time{padding:6px 12px}#leave{margin-left:auto}#task{min-width:155px;font-weight:bold;text-align:left}
+nav{position:fixed;bottom:37px;left:3px;padding:4px 4px 4px 34px;z-index:4}
+nav b{position:absolute;left:3px;top:3px;bottom:3px;background:linear-gradient(#1461bc,navy);color:white;writing-mode:vertical-rl;transform:rotate(180deg);padding:6px;font-size:16px}
+nav button{display:block;box-shadow:none;width:204px;text-align:left;height:42px}nav button:hover{background:navy;color:white}
+nav svg{float:left;width:23px;height:23px;margin:0 10px 0 0}
+article{position:absolute;top:calc(50% - 19px);left:50%;transform:translate(-50%,-50%);padding:4px;max-height:calc(100vh - 44px);overflow:auto}
+header{background:linear-gradient(90deg,navy,#1681c6);color:white;font-weight:bold;padding:4px 4px 4px 7px;line-height:21px}
+#close{float:right;padding:0;width:21px;height:21px;font-weight:bold}
+section{padding:14px}#preview{width:260px;height:138px;margin:0 auto 12px;border:9px solid #333}
+select{display:block;width:100%;margin:6px 0 14px;background:white}
+aside{text-align:right}aside button{min-width:85px}
+.play{position:fixed;inset:0;transform:none;width:100vw;height:100vh;max-height:none;overflow:hidden;padding:0;box-shadow:none;background:black;z-index:5}.play header,.play~footer,.play~nav{display:none}.play section{padding:0;height:100%}iframe{display:block;border:0;width:100%;height:100%}
+body[data-bg="1"] main{background:radial-gradient(ellipse 12% 3% at 78% 28%,#ffffff9a,transparent),radial-gradient(ellipse 9% 4% at 73% 27%,#ffffff8c,transparent),radial-gradient(ellipse 18% 3% at 29% 41%,#ffffff87,transparent),radial-gradient(ellipse 8% 4% at 35% 40%,#ffffff94,transparent)}
+.picker{width:min(440px,96vw)}.picker section{padding:0}.picker iframe{height:min(310px,calc(100vh - 90px));cursor:default}
+</style>
+<main></main><article hidden><header><button id="close" aria-label="Закрыть">×</button><span></span></header><section></section></article>
+<nav hidden><b>БАЗА • 03</b></nav><footer><button id="start"><i></i> Пуск</button><button id="task" hidden class="down"></button><button id="leave">Встать из-за ПК</button><time></time></footer>
+<script type="module" src="desk.js"></script></html>

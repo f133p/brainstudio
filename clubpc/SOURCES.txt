@@ -1,0 +1,17 @@
+PC 1,4 Counter-Strike 1.6 https://archive.org/details/counter-strike1.6clips sewer.mp4
+PC 2 Diablo II https://makeagif.com/i/ROlnSI
+PC 5 Warcraft III https://media.tenor.com/5hZa3ESiJPsAAAAM/warcraft3-gaming.gif
+PC 3 https://qwasm2.m-h.org.uk/ preview https://static0.xdaimages.com/wordpress/wp-content/uploads/2025/04/quake-2-ai-anim.gif Local test only.
+PC 6 CS https://i.makeagif.com/media/5-26-2015/MwHz7T.gif
+Admin Warcraft III menu https://www.reddit.com/r/WC3/comments/1u0b1ru/looping_gif_of_the_warcraft_3_main_menu/
+ПК-03 · 5348 · локальная проверка. Ранние записи выше относятся к прежним версиям.
+Qwasm — https://github.com/GMH-Code/Qwasm и https://qwasm.m-h.org.uk/ . qwasm-gl.js, .wasm, .data. GPL v2 (gnu.txt). Для поставки проверить точный исходный код бинарного выпуска и состав .data.
+Архивы совпадают с Foundation-BaseClub. Оригинал набора — lq.bin с сайта Qwasm.
+pak0.pak — https://github.com/lavenderdotpet/LibreQuake, docs-lq/COPYING (BSD), сохранить уведомления, включая Freedoom.
+pak1.pak — docs-oq/docs/COPYING (GPL v2), docs-oq/progs/gpl_gibs.txt и docs-oq/sound/sound.txt.
+pak2.pak — звуки, pak3.pak — карты efdm1–5. Отдельное разрешение на распространение этих копий не подтверждено.
+pak4.pak — Team Omicron, первоисточники внутри архива docs-obt/obots.htm, Copyright and Distribution Permissions, и docs-obt/kc18doc.txt. Оговорены неизменная полная поставка и отсутствие вознаграждения, есть ограничения на производные работы. Право раздавать именно эту перепаковку на публичном сайте не подтверждено.
+pak5.pak — docs-qws/gnu.txt, quake.rc и gfx/pop.lmp. Проверить происхождение содержимого перед раздачей. Конфигурация запуска меняется только в памяти.
+Quake II — https://github.com/GMH-Code/Qwasm2/tree/c9ab09343d587ee36392aaefe29755e9a149e3af . См. qwasm2/LICENSE. Данные игры предоставляет игрок.
+
+Steam app 10, Steam app 2229850, supplied Diablo II and Warcraft III scans.

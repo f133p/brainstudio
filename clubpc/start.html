@@ -1,0 +1,58 @@
+<!doctype html><meta charset="UTF-8"><title>База · ПК-3</title>
+<style>body{margin:0;background:#10151b;color:#ffeac5;text-align:center;font:16px system-ui}canvas{display:block;margin:auto;width:min(100vw,calc(133vh - 58px));height:auto}section{position:fixed;inset:0;background:#10151bf5;display:grid;align-content:center;justify-items:center;gap:18px}section[hidden]{display:none}button{background:#efbe62;border:none;border-radius:7px;padding:12px 20px;font:inherit;cursor:pointer}#back{background:#344458;color:white}p{max-width:36em}</style>
+<canvas id="canvas" tabindex="0" width="800" height="600"></canvas>
+<div>F7–F9 — чувствительность · WASD — ходьба · Мышь — обзор · ЛКМ — огонь · Esc — на рабочий стол</div>
+<section><h2>БАЗА · ПК-3</h2>
+<button id="start">Играть с захватом мыши</button><button id="back">На рабочий стол</button><p id="status"></p></section>
+<script>
+const cv=document.querySelector('canvas'),overlay=document.querySelector('section'),info=document.querySelector('#status'),audio=[]
+const owner=parent
+let done=false,locked=false,packs
+function stop(){
+ if(done)return
+ done=true
+ if(document.pointerLockElement)document.exitPointerLock()
+ for(const ctx of audio)if(ctx.state!=='closed')ctx.close()
+ if(owner!==window&&!owner.closed)owner.postMessage('leavePC',location.origin)
+}
+addEventListener('pagehide',stop)
+addEventListener('keydown',e=>{if(e.code==='Escape'){e.stopImmediatePropagation();stop()}},true)
+document.querySelector('#back').onclick=stop
+window.AudioContext=class extends AudioContext{constructor(...args){super(...args);audio.push(this)}}
+async function lock(){
+ try{cv.focus();await cv.requestPointerLock()}catch{info.textContent='Щёлкните по игре для управления мышью.'}
+}
+cv.onclick=lock
+document.querySelector('#start').onclick=lock
+document.onpointerlockchange=()=>{
+ if(document.pointerLockElement===cv){locked=true;cv.focus()}
+ else if(locked)stop()
+}
+async function launch(){
+ overlay.hidden=true
+ lock()
+ try{
+ packs=await Promise.all(Array.from({length:6},async(_,i)=>{const r=await fetch('pak'+i+'.pak');if(!r.ok)throw Error('pak'+i);return new Uint8Array(await r.arrayBuffer())}))
+ if(done)return
+ let s=document.createElement('script');s.src='qwasm-gl.js';document.body.append(s)
+ }catch(e){console.error(e);stop()}
+}
+var Module={canvas:cv,print:console.log,printErr:console.error,setStatus(){},showConsole(){},hideConsole(){},setGamma(){},captureMouse(){},
+ arguments:['-game','lq1','-listen','8','-winsize','800','600',...(location.search==='?silent'?['-nosound']:[])],
+ onRuntimeInitialized(){
+ // Only the in-memory startup commands change. Keep the archive directory intact.
+ const b=packs[5],txt=String.fromCharCode(...b),i=txt.indexOf('exec default.cfg'),end=txt.indexOf('\n',txt.indexOf('map "start";w32'))
+ const speed=4
+ const rc=new TextEncoder().encode([
+ 'exec default.cfg','maxplayers 8','registered 2','deathmatch 1','skill 1','stuffcmds',
+ 'bind w "+forward"','bind s "+back"','bind a "+moveleft"','bind d "+moveright"','bind MOUSE1 "+attack"',
+ 'sensitivity '+speed,'m_yaw 0.022','m_pitch 0.022','lookspring 0','bind F7 "sensitivity 2"','bind F8 "sensitivity 4"','bind F9 "sensitivity 6"','+mlook','map efdm1',
+ 'alias w2 "wait;wait"','alias w4 "w2;w2"','alias w8 "w4;w4"','alias w16 "w8;w8"','alias w32 "w16;w16"',
+ 'w32;impulse 150;w32;impulse 150;+mlook;echo BASE_MOUSE_READY'
+ ].join('\n'))
+ if(i<0||rc.length>end-i)throw Error('Unexpected rc')
+ b.fill(32,i,end);b.set(rc,i)
+ packs.forEach((data,j)=>FS.writeFile('/id1/pak'+j+'.pak',data))
+ }}
+launch()
+</script>

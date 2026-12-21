@@ -1,0 +1,66 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><title>Quake II</title>
+<style>
+body{margin:0;background:#090b0d;color:#ddd;font:15px Tahoma,Arial;display:grid;place-items:center;height:100vh;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:contain;outline:0}section{position:absolute;max-width:430px;padding:30px;background:#202020;border:1px solid #595452}
+h1{letter-spacing:3px;color:#e8bd80;margin:0 0 14px}p{line-height:1.5}button{padding:8px 14px;background:#d9d5ca;border:2px outset #eee}small{display:block;margin-top:20px;color:#aaa}
+#back{position:fixed;top:12px;right:12px;z-index:2}
+body:not(.playing){background:#c0c0c0;color:#111;display:block;overflow:auto;cursor:default;font:14px/1.45 Tahoma,Arial}
+body:not(.playing) canvas,body:not(.playing) #back{display:none;pointer-events:none}
+body:not(.playing) section{position:static;padding:14px 18px;border:0;background:none}
+h1{font-size:16px;color:#000080;letter-spacing:0;margin:0}p{margin:10px 0}
+button{cursor:pointer;background:#ccc;font:14px Tahoma,Arial}button:disabled{cursor:wait}
+small{color:#333;margin-top:12px}#error{color:#840000}
+</style>
+<button id="back" hidden>На рабочий стол</button><canvas id="canvas" tabindex="0" width="960" height="720"></canvas>
+<section><h1>Выбор файла игры</h1><p id="msg">Выберите <b>pak0.pak</b> из бесплатной демоверсии Quake II RTX в Steam (приложение 1089130). В библиотеке откройте «Управление → Просмотреть локальные файлы» и папку <b>baseq2</b>. Файл остаётся на устройстве. При каждом запуске его нужно выбрать заново.</p>
+<div id="error" role="alert"></div><input type="file" hidden accept=".pak"><button>Выбрать pak0.pak</button> <button id="cancel">Отмена</button>
+<small>WASD — движение · Мышь — обзор · ЛКМ — огонь<br>Esc — отпустить мышь · кнопка «На рабочий стол» — вернуться на рабочий стол</small></section>
+<script>
+const canvas=document.querySelector('canvas'),statusLine=document.querySelector('#msg'),button=document.querySelector('section button'),input=document.querySelector('input'),panel=document.querySelector('section')
+document.addEventListener('pointermove',e=>{if(!document.pointerLockElement&&e.clientY<40)document.getElementById('back').hidden=false});const quit=()=>parent.postMessage('quitQ2',location.origin)
+const back=document.querySelector('#back')
+back.onclick=quit
+document.addEventListener('pointerlockchange',()=>back.hidden=!!document.pointerLockElement)
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.pointerLockElement){back.hidden=false;e.stopImmediatePropagation()}},true)
+const capture=()=>{if(panel.hidden&&!document.pointerLockElement&&navigator.userActivation.isActive)canvas.requestPointerLock()?.catch(console.warn)}
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.pointerLockElement){document.exitPointerLock();e.stopImmediatePropagation();e.preventDefault()}},true);canvas.onclick=capture;canvas.oncontextmenu=e=>e.preventDefault()
+let pending
+document.querySelector('#cancel').onclick=quit
+input.oncancel=quit
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)quit()},true)
+button.onclick=()=>input.click()
+back.hidden=false
+function fail(text){button.disabled=false;back.hidden=false;panel.hidden=false;document.querySelector("#error").textContent=text}
+input.onchange=async()=>{try{
+ const f=input.files[0];if(!f)return quit()
+ input.value='';button.disabled=true
+ if(f.size!==49951322)return fail('Нужен baseq2/pak0.pak из бесплатной Quake II RTX в Steam размером 49 951 322 байта.')
+ await loadDemo(new Uint8Array(await f.arrayBuffer()))}catch(e){fail('Не удалось прочитать файл. Попробуйте снова.')}
+}
+async function loadDemo(bytes){
+ const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('')
+ if(digest!=='cae257182f34d3913f3d663e1d7cf865d668feda6af393d4ecf3e9e408b48d09')return fail('Выберите baseq2/pak0.pak из бесплатной Quake II RTX в Steam.')
+ pending=bytes
+ parent.postMessage('q2:ready',location.origin)
+}
+window.addEventListener('message',e=>{
+ if(e.source!==parent||e.origin!==location.origin||e.data!=='q2:start'||!pending||panel.hidden)return
+ document.body.classList.add('playing');panel.hidden=true;back.hidden=false
+ const script=document.createElement('script')
+ script.src='index.js';script.onerror=()=>fail('Ошибка загрузки движка. Закройте окно и повторите запуск.')
+ document.body.append(script)
+})
+function startDemo(){
+ Module.FS.writeFile('/baseq2/pak0.pak',pending)
+ pending=null
+ const cfg=Module.FS.readFile('/baseq2/wasm.cfg',{encoding:'utf8'})
+ Module.FS.writeFile('/baseq2/wasm.cfg',cfg.replace(/set r_mode .*/, 'set r_customwidth '+innerWidth+'\nset r_customheight '+innerHeight+'\nset r_mode -1'))
+ back.hidden=true;panel.hidden=true;canvas.focus();Module.removeRunDependency('demo-pak')
+}
+var Module={canvas,arguments:['+set','vid_renderer','gles3','+exec','wasm.cfg','+set','freelook','1','+map','demo1'],captureMouse:capture,softExit:quit,
+ preRun:[()=>{Module.addRunDependency('demo-pak')
+ startDemo()}],
+ onAbort:reason=>{button.disabled=true;fail('Ошибка загрузки Qwasm2. '+reason)}}
+</script></html>
+
+

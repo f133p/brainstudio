@@ -2062,9 +2062,9 @@ function action(){if(school.active){if(angel<0&&!packing&&!flightBall)school.act
  message=got?'А это рубль! Хватит на что-нибудь в «Продуктах».':shop.noteTaken?'Уже в кармане.':'Не удалось сохранить. Попробуй ещё раз.'
  until=t+3.5;focus=null;return
 }if(focus[4]==='shop'){shop.enter();return}if(focus[4]==='snowman'){frosty.use();return}if(focus[4]==='flat'){comeHome();return}let quest={icequest:4,sled:1,cold:2,ok:3}[focus[4]];if(quest){miniGames.open(quest);return}if(focus[4]==='tree'){decorate();return}if(['here','fort'].includes(focus[4])){enterMatch();return}if(focus[3]){message=focus[3];until=t+3;if(focus[4])speak(focus[4],1,focus[4]==='here'?1.13:focus[4]==='fort'?1.34:1,true)}else{ride=0;slide=focus[4];approach.copy(p);until=0;if(slide==='metalTop'){ride=1.91;slide='metal'}else if(slide==='iceTop'){slide='ice';ride=.57}}}
-function jump(){if(rental.inside())return;if(angel>=0||frosty.busy)return;unlock();if(!air&&ride<0){liftOff=p.y;air=true;vy=6.26;crunch(.56)}}
+function jump(){if(rental.inside()||rental.club.inside())return;if(angel>=0||frosty.busy)return;unlock();if(!air&&ride<0){liftOff=p.y;air=true;vy=6.26;crunch(.56)}}
 $('jump').onclick=jump
-onkeydown=e=>{if(hockey.active){hockey.key(e);return}if(menuOpen||shop.collection.input(e)||rental.shelf.input(e))return;if(shop.active){if(e.ctrlKey||e.altKey||e.metaKey)return;if(e.code==="Space"||e.code.startsWith("Arrow")||e.code==="Enter")e.preventDefault();if(!e.repeat){keys[e.code]=true;shop.key(e.code)}return}if(!$("retro").hidden){if(e.code==="Escape")powerOff();return}if(!indoors&&!mode&&!miniGames.active&&e.code==='KeyR'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){if(!e.repeat)reset();return}if(angel>=0||frosty.busy)return;if(e.ctrlKey||e.altKey||e.metaKey||e.target.tagName==='INPUT')return;if(e.repeat&&!keys[e.code]){if(e.code==="Space")e.preventDefault();return}unlock();keys[e.code]=true;if(e.code==='Space')e.preventDefault();if(indoors){if(e.target.tagName==='BUTTON'&&e.code==='Enter')return;if(!e.repeat)homeKey(e.code);return}if(e.repeat)return;if(miniGames.active){if(e.code==='Enter')e.preventDefault();miniGames.input(e.code);return}if(mode){duelKey(e.code);return}if(e.code==='KeyF')packSnow();if(e.code==='KeyG')makeAngel();if(e.code==='KeyE')action();if(e.code==='Space')jump();if(e.code==='KeyH')started=0}
+onkeydown=e=>{if(rental.club.active){if(e.code==='Escape')rental.club.leave();return}if(hockey.active){hockey.key(e);return}if(menuOpen||shop.collection.input(e)||rental.shelf.input(e))return;if(shop.active){if(e.ctrlKey||e.altKey||e.metaKey)return;if(e.code==="Space"||e.code.startsWith("Arrow")||e.code==="Enter")e.preventDefault();if(!e.repeat){keys[e.code]=true;shop.key(e.code)}return}if(!$("retro").hidden){if(e.code==="Escape")powerOff();return}if(!indoors&&!mode&&!miniGames.active&&e.code==='KeyR'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){if(!e.repeat)reset();return}if(angel>=0||frosty.busy)return;if(e.ctrlKey||e.altKey||e.metaKey||e.target.tagName==='INPUT')return;if(e.repeat&&!keys[e.code]){if(e.code==="Space")e.preventDefault();return}unlock();keys[e.code]=true;if(e.code==='Space')e.preventDefault();if(indoors){if(e.target.tagName==='BUTTON'&&e.code==='Enter')return;if(!e.repeat)homeKey(e.code);return}if(e.repeat)return;if(miniGames.active){if(e.code==='Enter')e.preventDefault();miniGames.input(e.code);return}if(mode){duelKey(e.code);return}if(e.code==='KeyF')packSnow();if(e.code==='KeyG')makeAngel();if(e.code==='KeyE')action();if(e.code==='Space')jump();if(e.code==='KeyH')started=0}
 
 onkeyup=e=>keys[e.code]=false;onblur=()=>{clearControls();if(audio)audio.suspend()};onfocus=()=>{if(audio&&!muted&&!paused)audio.resume()}
 $('act').onclick=action;let pad=$('pad');pad.onpointerdown=e=>{unlock();pad.setPointerCapture(e.pointerId);pad.onpointermove(e)};pad.onpointermove=e=>{if(!pad.hasPointerCapture(e.pointerId))return;let r=pad.getBoundingClientRect(),x=e.clientX-r.left-56,z=e.clientY-r.top-56,k=Math.max(42,Math.hypot(x,z));joy=[x/k,z/k];$('stick').style.transform='translate('+joy[0]*35+'px,'+joy[1]*35+'px)'};pad.onlostpointercapture=()=>{joy=[0,0];$('stick').style.transform=''}
@@ -2102,7 +2102,7 @@ function collide(){
    let tx=p.x-evergreen.x,tz=p.z-evergreen.z,d=Math.hypot(tx,tz)
    if(d<2.34){p.x=evergreen.x+tx*2.34/(d||1);p.z=evergreen.z+(d?tz/d:1)*2.34}
    if(p.x< -17.7){p.x=Math.max(-80,p.x);p.z=clamp(p.z,-10.5,51.5)}else{
-   if(p.x>17.35&&p.z>16.95){rental.limit()}else{p.x=Math.min(p.x,yardZone.bounds.maxX)
+   if(rental.club.inside()||p.x>17.35&&p.z>16.95){rental.limit()}else{p.x=Math.min(p.x,yardZone.bounds.maxX)
    if(p.z<-19.38&&p.x>15.6)p.x=Math.max(16.55,p.x)
    p.z=clamp(p.z,p.x>=16.55?-22.36:yardZone.bounds.minZ,yardZone.bounds.maxZ)}
    if(p.x<4.4)p.z=Math.max(p.z,-11.08-(p.x+10)*.224)}
@@ -2131,7 +2131,7 @@ function collide(){
 }
 // Small substeps keep a fast jump from passing through narrow edges.
 function yardStep(dt,vx,vz){
- if(rental.inside())floorStep(dt*vx,dt*vz,true)
+ if(rental.inside()||rental.club.inside())floorStep(dt*vx,dt*vz,true)
  const count=Math.ceil(dt*100),q=dt/count
  for(let i=0;i<count;i++){
    if(air&&vy<=0){
@@ -2158,7 +2158,7 @@ function yardStep(dt,vx,vz){
      // An internal ledge (for example the car roof) is not an outer wall.
      if(surfaceAt(p.x,p.z)>Math.max(old.y,p.y)+(air?.007:.325)){p.x=old.x;p.z=old.z}
    }
-   let h=surfaceAt(p.x,p.z)
+   let h=rental.club.inside()?.15:surfaceAt(p.x,p.z)
    if(air&&Math.hypot(p.x-3.9,p.z+3.9)<1.17&&p.y>.35){
      if(old.y>.35){p.x=old.x;p.z=old.z;h=surfaceAt(p.x,p.z)}
      else {p.y=.35;vy=0}
@@ -2178,7 +2178,7 @@ function yardMotion(dt,x,z,len,speed){
  const delta=Math.hypot(p.x-ox,p.z-oz)
  if(delta<.0005||air)return false
  stride+=delta;step+=delta*(speed>4?2.38:3.38)
- if(stride>(speed>4?1.32:.93)){if(!rental.inside()){print(p.x,p.z,angle,p.y);crunch()}stride=0}
+ if(stride>(speed>4?1.32:.93)){if(!rental.inside()&&!rental.club.inside()){print(p.x,p.z,angle,p.y);crunch()}stride=0}
  return true
 }
 let offset=0,yaw=0,pitch=.407,arm=8.2,drag=null
@@ -2262,6 +2262,7 @@ let free=8.16+offset;if(pitch<0)free=Math.min(free,.65/-sin(pitch))
 ray.set(pivot,direction);ray.far=free+.35;ray.near=.04;hit.length=0
 ray.intersectObjects(cameraBlocks,true,hit)
 if(hit.length)free=Math.max(.72,hit[0].distance-.34)
+if(world.current?.id==="computerClub"&&rental.club.inside())free=Math.min(free,3.6)
 arm=free<arm?free:arm+(free-arm)*k
 cam.position.copy(pivot).addScaledVector(direction,arm)
 cam.rotation.set(-pitch+.097*Math.min(1,arm/5),yaw,0,'YXZ')
@@ -2675,7 +2676,7 @@ powderBall.scale.setScalar(.125);scene.add(powderBall);powderBall.visible=false
 const splats=[]
 function funHint(s){message=s;until=t+1.6}
 function snowReady(){
- if(rental.inside())return false
+ if(rental.inside()||rental.club.inside())return false
  return !indoors&&!mode&&!miniGames.active&&!hockey.active&&!frosty.busy&&!air&&ride<0&&angel<0&&!flightBall&&(!school.active||school.snow())
 }
 function angelSpace(){
@@ -3002,7 +3003,7 @@ if(indoors)comeHome();else {world.enter('courtyard');changeModel(outfit,scene,p,
 const pauseUI=setupPauseMenu()
 let last=performance.now()
 function frame(now){rental.tvTick();let dt=clamp((now-last)/1000,0,.055);last=now;
-if(paused||homeTape.active){requestAnimationFrame(frame);return}
+if(paused||homeTape.active||rental.club.active){requestAnimationFrame(frame);return}
 if(!menuOpen&&!document.hidden&&document.hasFocus())pocketPet.tick(dt)
 if(rental.shelf.active){rental.shelf.draw(dt);requestAnimationFrame(frame);return}
 yardAudio.tick();if(!indoors&&!shop.active)shop.station.windowVolume(dt,!menuOpen&&!mode&&!miniGames.active&&!shop.collection.active)
