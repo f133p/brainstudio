@@ -72,6 +72,7 @@ const {goods,owned,counts,save}=bag,photos=albumPhotos
  head='Карманы'
  let rows=walkStory.item()+(walkStory.has('flash81')?'<div class="row11">Карманный фонарик с батарейками<b>× 1</b></div>':'')+(walkStory.has('star81')&&!walkStory.has('final82')?'<div class="row11">Звезда для ёлки<b>× 1</b></div>':'')+(walkStory.has('bulb79')&&!walkStory.has('given80')?'<div class="row11"><span>Лампочка для гирлянды</span><b>× 1</b></div>':'')+(walkStory.petHeld()?'<div class="row11"><span>Тамагочи</span>'+pickButton('pet','Открыть','sun11')+'</div>':'')+(walkStory.hasMedkit()?'<div class="row11"><span>Аптечка</span><b>× 1</b></div>':'')+(school.hasPuck?'<div class="row11">Шайба · С. К.</div>':'')+rental.films.map(([title,id],i)=>rental.owned().includes(id)?'<div class="row11"><span>VHS · '+title+'</span>'+pickButton('tape'+i,'Открыть')+'</div>':'').join('')
  if(bag.present!==null)rows+='<div class="row11">'+mark(bag.present)+'<span>'+name(bag.present)+' · Подарок Нины</span>'+pickButton('present','Открыть','sun11')+'</div>'
+ for(const [i,label] of toyNames.entries())if(state(i)===1)rows+='<div class="row11"><span>'+label+'</span><small>На ёлку</small></div>'
  for(let i=0;i<6;i++)if(unopened(i)){
  rows+='<div class="row11">'+mark(i)+'<span>'+name(i)+' <small>× '+unopened(i)+'</small></span>'+(i<3?pickButton('open'+i,'Открыть','sun11'):'<small>В запасе</small>')+'</div>'
  }

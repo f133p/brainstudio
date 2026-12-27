@@ -1109,10 +1109,11 @@ const prizes=[0,0,0,0,0],pendants=[]
 try{for(let i=1;i<=4;i++)prizes[i]=clamp(+save.get('toy'+i)||0,0,2)}catch{}
 function state(i){return i===0?(hung?2:earned?1:0):prizes[i]}
 function saveToy(i,n){
+if(!save.set(i?'toy'+i:'tree',i?n:+(n===2)))return false
 if(i===0)hung=n===2
 else prizes[i]=n
-try{save.set(i?'toy'+i:'tree',i?n:+hung)}catch{}
 awardLabel()
+return true
 }
 // The branch tip and the hanging loop share the same local origin.
 for(const [i,[angle,height,radius]] of [[.78,2.44,1.49],[1.79,1.88,1.79],[-.26,1.97,1.79],[.94,3.57,.99],[-.52,3.19,1.26]].entries()){
@@ -1176,7 +1177,8 @@ return id
 function decorate(){if(walkStory.has("final82"))return;
 let i=chosenToy();if(i<0)return
 let show=state(i)===1
-saveToy(i,show?2:1);pendants[i].visible=show;until=t+1.65
+if(!saveToy(i,show?2:1)){message='Не удалось сохранить игрушку.';until=t+2;return}
+pendants[i].visible=show;until=t+1.65
 message=show?'На ёлке ещё одна игрушка!':'Игрушка в кармане'
 if(!show)return
 if(!toys.every((_,k)=>state(k)===2)){
@@ -1383,6 +1385,7 @@ for(let n of [redKid,blueKid]){n.body.position.y=.02;n.hit=0;n.toss=0;n.walk=0;n
 hud();$('timer').textContent='1:15';projectArena()
 }
 function enterMatch(){
+if(!invitation&&(!walkStory.requireGrans()||walkStory.restoreToy(0)))return
 if(!arena)makeArena();if(speaker)speaker.stop()
 mode='intro';setupRound();endLook();canvas.style.cursor='default';document.body.classList.add('duel');$('award').hidden=true;radio.gain.value=garage.gain.value=0
 modal('Давай в снежки?','Пять попаданий или 75 секунд. Прячься за снежными стенами и выходи в просвет для броска. Красный круг подскажет, куда летит снежок. Пробел — бросить в соперника, Q — сразу три.','С ботом',earned?'РЕВАНШ':'ЗА РАУНД  ·  ❄ СНЕЖИНКА')
@@ -1390,8 +1393,7 @@ modal('Давай в снежки?','Пять попаданий или 75 се�
 function beginMatch(){unlock();setupRound();mode='play';$('dialog').hidden=true;$('controls').style.display='flex';$('exit').hidden=false;canvas.style.cursor='crosshair';if(audio)tone(420,840,.3,.12)}
 function leaveMatch(){disconnect();mode='';awardLabel();if(location.hash.startsWith('#snow='))history.replaceState(null,'',location.pathname+location.search);$('dialog').hidden=true;document.body.classList.remove('duel');awardLabel();keys={};joy=[0,0];canvas.style.cursor='';until=0;camera(1)}
 function endMatch(){
-if(net)clearInterval(net.loop);mode='done';let won=hp[0]>hp[1],tie=hp[0]===hp[1],fresh=!earned&&walkStory.has('grans');if(fresh)earned=true
-try{if(fresh)save.set('flake','1')}catch{}
+if(net)clearInterval(net.loop);mode='done';let won=hp[0]>hp[1],tie=hp[0]===hp[1],fresh=!earned&&claimToy(0)
 canvas.style.cursor='default';warning.visible=aimDot.visible=false
 modal(tie?'Ничья!':won?'Ты победил!':'Соперник выиграл!',(5-hp[1])+' : '+(5-hp[0])+' по попаданиям. ' +(!earned?'':fresh?'За игру ребята подарили тебе снежинку для дворовой ёлки.':hung?'Твоя снежинка уже висит на ёлке.':'Снежинка в кармане. Подойди к ёлке и нажми E.'),'Ещё раунд',!earned?'СНЕЖКИ':fresh?'❄ НОВАЯ ИГРУШКА':'❄ СНЕЖИНКА ПОЛУЧЕНА')
 if(fresh)speak('take',.8,1.055,true)
@@ -1516,7 +1518,9 @@ function say(s){toast=s;toastTime=clock+1.5}
 function panel(h,p,label,tag){
 playing=false;$('panel').hidden=false;$('title2').textContent=h;$('story2').textContent=p;$('tag').textContent=tag
 $('go').textContent=label;$('go').hidden=!label;$('choices').hidden=!!label;$('out').hidden=true;$('tap').hidden=true}
-function open(n=0){if(n===2)return;
+function open(n=0){if(n===2||!walkStory.requireGrans())return
+if(n===3&&!walkStory.has('men')&&!walkStory.has('given80')&&!walkStory.has('carReward'))return walkStory.chat('ok')
+if(n&&walkStory.restoreToy(n))return
 if(mode||air||ride>=0||angel>=0||frosty.busy)return
 unlock();endLook();keys={};joy=[0,0];until=0;active=true;playing=false;id=n;clock=toastTime=touch=0
 if(speaker)speaker.stop()
@@ -1531,18 +1535,40 @@ resetGame();panel(titles[id],intros[id],'Начать',id===2||id===4||!walkStor
 if(id!==4)speak(['','sled','cold','garage'][id],.74,1,true)
 }
 }
-function leave(){closeStage();active=playing=false;keys={};joy=[0,0];$('mini').hidden=true;document.body.classList.remove('busy');awardLabel();camera(1)}
+function leave(){stopRepairSpeech();closeStage();active=playing=false;keys={};joy=[0,0];$('mini').hidden=true;document.body.classList.remove('busy');awardLabel();camera(1)}
+let repairLine=null
+function stopRepairSpeech(){
+ if(repairLine){repairLine=null;window.speechSynthesis?.cancel()}
+}
+function repairSpeech(first,second){
+ const line=walkStory.voice('Дядя Коля',first)
+ if(!line)return
+ repairLine=line
+ line.onend=()=>{
+  if(repairLine===line&&active&&!playing)repairLine=walkStory.voice('Дядя Саша',second)
+ }
+}
 function finish(ok,h,p){
-if(ok&&walkStory.has('grans')&&id===3&&!walkStory.has('carReward')){
- if(walkStory.reward()){prizes[3]=Math.max(state(3),1);shop.syncWallet();awardLabel();p="Дядя Коля: О, завелась! Молодец. Держи четыре рубля, заработал.\nДядя Саша: И машинку держи. На ёлку повесишь."+'\n+4 ₽ за ремонт · В карманах '+shop.wallet+' ₽\nЁлочная машинка '+(state(3)===2?'уже на ёлке.':'в карманах.')}
- else p+='\nНаграда пока не сохранена. Попробуй ещё раз.'
-}else if(ok&&walkStory.has('grans')&&id!==2&&id!==3&&!state(id)){saveToy(id,1);if(id===4)p+='\nОго, а это же ёлочная игрушка!';p+='\nНовая игрушка «'+gifts[id]+'». Отнеси её к ёлке и нажми E.'}
+if(ok&&id!==2&&!state(id)){
+ const paid=walkStory.has('carReward')
+ if(claimToy(id)){
+  if(id===3&&!paid){
+   const kolya='О, завелась! Молодец. Держи четыре рубля, заработал'
+   const sasha='И машинку держи. На ёлку повесишь'
+   p='Дядя Коля: '+kolya+'\nДядя Саша: '+sasha+'\n+4 ₽ за ремонт · В карманах '+shop.wallet+' ₽\nЁлочная машинка в карманах.'
+   toyAward.onContinue(()=>repairSpeech(kolya,sasha))
+  }else{
+   if(id===4)p+='\nОго, а это же ёлочная игрушка!'
+   p+='\nНовая игрушка «'+gifts[id]+'». Отнеси её к ёлке и нажми E.'
+  }
+ }else p+='\nНаграда пока не сохранена. Попробуй ещё раз.'
+}
 panel(h,p,'Ещё раз',ok?id===2||!walkStory.has('grans')?'ГОТОВО':'ГОТОВО  ·  '+gifts[id].toUpperCase():'ПОПРОБУЕМ ЕЩЁ?')
 if(audio&&id!==3)(ok?[523,659,784,1046]:[392,330]).forEach((f,i)=>tone(f,f,.4,.1,.12*i))
 }
 
 $('home').onclick=$('out').onclick=leave
-$('go').onclick=()=>{if(!stage9||clock>0)resetGame();playing=true;keys={};touch=clock=toastTime=0;$('panel').hidden=true;$('out').hidden=false;$('tap').hidden=id===3;$('tap').replaceChildren()
+$('go').onclick=()=>{stopRepairSpeech();if(!stage9||clock>0)resetGame();playing=true;keys={};touch=clock=toastTime=0;$('panel').hidden=true;$('out').hidden=false;$('tap').hidden=id===3;$('tap').replaceChildren()
 for(let [s,key] of (id===1?[['◀','ArrowLeft'],['Прыжок','Space'],['▶','ArrowRight']]:id===2?[['◀','ArrowLeft'],['▲','ArrowUp'],['▼','ArrowDown'],['▶','ArrowRight']]:[])){
 let b=document.createElement('button');b.textContent=s;b.onpointerdown=e=>{if(id===1&&e.pointerType!=='touch')return;b.setPointerCapture(e.pointerId);keys[key]=true;input(key)};b.onlostpointercapture=e=>{if(id!==1||e.pointerType==='touch')keys[key]=false};$('tap').append(b)}
 }
@@ -2019,6 +2045,7 @@ if(playing&&toastTime>clock){let top=id===3?412:id===4?65:id===2?66:556;rect(167
 if(!playing&&!stage9)rect(0,0,800,620,'#101b3860')
 }
 function pauseSound(flag){
+ if(repairLine)window.speechSynthesis?.[flag?'pause':'resume']()
  if(!motorClip)return
  if(flag){clearTimeout(motorStop);motorClip.pause()}
  else if(active&&playing&&!muted){
@@ -3066,7 +3093,7 @@ function setupWalkMenu(){
   if(event.code==='Escape'&&menuSection==='reset')menuDetails.querySelector('button')?.click()
  })
 }
-function beginWalk(newGame=true){if(!menuOpen)return;startup.begin('Готовим прогулку…');menuOpen=false;pocketPet.flush();if(indoors&&!newGame)resumeRadio();menuPanel.hidden=true;document.body.classList.remove('main-menu-open');clearControls();unlock();updateSoundLevels();document.activeElement?.blur();walkStory.start(newGame);if(!walkStory.runningIntro&&location.hash==='#shop'&&indoors){ready=true;outdoors();p.set(3,0,15);yaw=pi;pitch=.21;offset=-2.4;arm=5.76;camera(1)}}
+function beginWalk(newGame=true){if(!menuOpen)return;startup.begin('Готовим прогулку…');menuOpen=false;pocketPet.flush();if(indoors){if(newGame)shop.station.play(true);else resumeRadio()};menuPanel.hidden=true;document.body.classList.remove('main-menu-open');clearControls();unlock();updateSoundLevels();document.activeElement?.blur();walkStory.start(newGame);if(walkStory.has('grans')&&!walkStory.runningIntro&&location.hash==='#shop'&&indoors){ready=true;outdoors();p.set(3,0,15);yaw=pi;pitch=.21;offset=-2.4;arm=5.76;camera(1)}}
 if(menuOpen){menuPanel.hidden=false;document.body.classList.add('main-menu-open');setupWalkMenu();$('menuSettings').onclick=showMenuSettings;$('menuControls').onclick=()=>menuText('controls','WASD / стрелки — движение. Shift — бег. Пробел — прыжок. Мышь с зажатой кнопкой — обзор. E — действие. F — снежок. G — снежный ангел. R — вернуться на старт.');$('menuAbout').onclick=()=>menuText('about','Зимняя прогулка в России начала девяностых. Гуляй, играй, собирай ёлочные игрушки или просто наслаждайся вечером. Таймера прогулки нет.');}
 function drawMainMenu(dt){
  menuClock+=dt;menuCamera.aspect=innerWidth/innerHeight;menuCamera.updateProjectionMatrix();
@@ -3120,11 +3147,13 @@ const previousParent=parent
 parent=flat
 const mother=indoorAdult(3.7,4.9,-1.45,'mother')
 parent=previousParent
+const toyAward=createToyAward()
 const pauseUI=setupPauseMenu(),finale82=createFinale82(walkStory)
 let last=performance.now()
 function frame(now){rental.tvTick();updateOutdoorMix();rental.club.audioGate();let dt=clamp((now-last)/1000,0,.055);last=now;
 if(rental.mars.active){if(!paused)rental.mars.step(dt);requestAnimationFrame(frame);return}
 if(rental.club.attic){if(!paused)rental.club.attic.step(dt);startup.rendered();requestAnimationFrame(frame);return}
+if(toyAward.open){toyAward.frame(dt);requestAnimationFrame(frame);return}
 if(paused||homeTape.active||rental.club.active){requestAnimationFrame(frame);return}
 if(finale82.active){if(!document.hidden){t+=dt;finale82.frame(dt)}requestAnimationFrame(frame);return}
 if(!menuOpen&&!document.hidden){walkStory.checkpoint();if(walkStory.petHeld()&&!walkStory.talking)pocketPet.tick(dt)}
@@ -3159,6 +3188,7 @@ p.copy(slopePoint(v,.106*clamp((5.75-v)/3,0,1)+1.89*Math.max(0,1-u*1.213)**2));s
 if(ride>duration){ride=-1;seatedNow=false;p.y=surfaceAt(p.x,p.z);collide();crunch(1.25)}}
 else{
 moving=yardMotion(dt,x,z,len,speed)}
+walkStory.porch(dt)
 
 
 hero.root.rotation.y+=Math.atan2(sin(angle-hero.root.rotation.y),cos(angle-hero.root.rotation.y))*Math.min(dt*16,1)

@@ -431,7 +431,7 @@ const station=(()=>{
  const sound=new Audio()
  sound.preload='none'
  sound.volume=0
- let inside=false,retry=0,yardStream=false
+ let inside=false,retry=0,yardStream=false,openingMix=1
  function start(){
  if((!inside&&!yardStream)||muted)return
  sound.src='https://radiorecord.hostingradio.ru/sd9096.aacp'
@@ -479,11 +479,12 @@ const station=(()=>{
   const volume=sound.volume+(target-sound.volume)*(1-Math.exp(-dt*7))
   sound.volume=muted||!walking||volume<.0001&&target===0?0:volume
  },
- play(){if(inside)return;yardStream=false;clearTimeout(retry);inside=true;silent=muted;start()},stop(){stop();fade()},update(){
+ play(soft=false){if(inside)return;openingMix=soft ? .14 : 1;if(soft)sound.volume=0;yardStream=false;clearTimeout(retry);inside=true;silent=muted;start()},stop(){stop();fade()},update(){
  if(!inside)return
  if(muted!==silent){silent=muted;if(muted){sound.pause();sound.volume=0}else start()}
  if(!muted){
- const volume=levels[1]/100/(1+.32*(indoors?Math.hypot(p.x+.395,p.z+2.58):Math.hypot(p.x-4.48,p.z+2.98)))
+ if(openingMix<1&&!walkStory.runningIntro&&!walkStory.talking)openingMix+=(1-openingMix)*.016
+ const volume=openingMix*levels[1]/100/(1+.32*(indoors?Math.hypot(p.x+.395,p.z+2.58):Math.hypot(p.x-4.48,p.z+2.98)))
  sound.volume+=(volume-sound.volume)*.06
  }
  }}

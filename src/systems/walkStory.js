@@ -160,16 +160,53 @@ function createWalkStory(){
   }else if(has('home'))mark('second','Снова во дворе. До Нового года ещё есть время.',10)
   checkpoint(true)
  }
- function chat(kind){
-  const gran=kind==='cold',id=gran?'grans':'men'
+ // The porch and both neighbours fit inside the voluntary approach area.
+ let turning=false
+ function requireGrans(){
+  if(has('grans'))return true
+  if(invitation)return false
+  if(dialog.open||indoors||menuOpen||shop.active||paused)return false
+  if(!has('first')){outside();return false}
+  turning=true
+  chat('cold',true)
+  return false
+ }
+ function porch(dt){
+  if(invitation||indoors||menuOpen||shop.active||night81.active)return
+  if(turning&&dialog.open){
+   angle=Math.atan2(-6.9-p.x,-11.22-p.z)
+   // The camera boom points away from the scene. Follow the shortest arc.
+   const delta=angle+Math.PI-yaw, blend=1-Math.exp(-8*dt)
+   yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*blend
+   pitch+=(.21-pitch)*blend
+   return
+  }
+  turning=false
+  if(has('grans')||!has('first')||dialog.open||air||ride>=0||angel>=0||frosty.busy)return
+  if(Math.hypot(p.x+9.47,p.z+8.36)>4.6&&Math.hypot(p.x+6.9,p.z+11.22)>2.25)requireGrans()
+ }
+ function chat(kind,called=false){
+  const gran=kind==='cold'
+  if(dialog.open)return
+  if(!gran&&!requireGrans())return
+  if(!gran&&has('carReward')&&!state(3)){claimToy(3);return}
   if(has('final82'))return talk([[gran?'Валентина Петровна':'Дядя Коля','С Новым годом!']])
   const repair=()=>talk([["Ты","А что, машина не заводится? Давайте я посмотрю."],["Дядя Коля","О, а ты чего, в машинах разбираешься? Ну давай, попробуй."]],()=>miniGames.open(3),'Заглянуть под капот',['Потом',null,()=>dialog.close()])
   if(gran){
-   const greeting=outfit[1]===1?'В пальто сегодня? Вырос ты за лето!':outfit[1]===2?'Лыжная куртка — в самый раз для горки!':['Помпон-то у тебя весь в снегу!','В ушанке сегодня? Вот и славно, морозит.','Какая шапка полосатая! Издалека тебя видать.'][outfit[0]]
-   const finish=()=>mark('grans','Ребята растащили игрушки. У мужиков что-то с гирляндой. В прошлый Новый год в 23:55 свет моргнул и пропала звезда.',25)
-   talk([['Валентина Петровна','О, привет! '+greeting],...[["Ты","А чего ёлка до сих пор голая?"],["Зоя Ивановна","Да вон мужики хотели нарядить, а ребята игрушки растащили. Ещё и с гирляндой что-то. Сходи спроси."],["Валентина Петровна","Зой, помнишь, как в прошлом году? Без пяти двенадцать свет моргнул, и звезда с макушки пропала."],["Зоя Ивановна","Так ведь и не нашли до сих пор!"]]],finish,'Пока!')
+   const greeting=outfit[1]===1?'В пальто сегодня? Ну, жених!':outfit[1]===2?'А лыжи-то чего не взял?':['Ишь, какой пушистый помпон!','В ушанке сегодня? Вот и славно, морозит.','Какая шапка полосатая! Издалека тебя видать.'][outfit[0]]
+   if(has('grans'))return talk([['Валентина Петровна',greeting]])
+   const finish=()=>{turning=false;mark('grans','Ребята растащили игрушки. Спросить дядю Колю и дядю Сашу об игрушках и гирлянде. В прошлом году без пяти двенадцать пропала звезда.',25)}
+   const hello=called?[['Валентина Петровна','А здороваться со старшими тебя не учили?'],['Ты','Здравствуйте!']]:[]
+   talk([...hello,['Валентина Петровна','Здравствуй! '+greeting],
+    ['Ты','А чего ёлка до сих пор голая?'],
+    ['Зоя Ивановна','Да ребята игрушки растащили. У дяди Коли с дядей Сашей тоже что-то осталось, да и с гирляндой у них беда. Сходи спроси'],
+    ['Валентина Петровна','Зой, помнишь, как в прошлом году? Без пяти двенадцать свет моргнул, и звезда с макушки пропала'],
+    ['Зоя Ивановна','Так ведь и не нашли до сих пор! Ну, иди гуляй!'],
+    ['Ты','Всего доброго!']],finish,'Закрыть')
    return
   }
+  // An old walk may have fixed the lights without recording a successful repair.
+  if(has('given80')&&!state(3)&&!has('carReward'))return repair()
   if(has('tree80'))return talk(toys.every((_,i)=>state(i)===2)
    ?[['Дядя Коля','Красота! Осталось только звезду на макушку']]
    :[['Дядя Коля','Ну вот, с гирляндой разобрались. Теперь бы ёлку нарядить'],['Дядя Саша','Да успеем ещё. До Нового года время есть']])
@@ -177,9 +214,9 @@ function createWalkStory(){
   if(has('bulb79'))return talk([['Ты','Дядь Коль, я нашёл лампочку!'],['Дядя Коля','Точно такая! Давай сюда. Саш, держи провод.']],
    ()=>mark('given80','Отдал лампочку дяде Коле и дяде Саше.'),'Отдать лампочку')
   if(has('carReward'))return talk([['Дядя Коля','Слышишь, как ровно работает? Спасибо, выручил!']])
-  if(!has('grans')||has('men'))return repair()
-  const finish=()=>mark('men','Лампочка разбилась. Из-за пустого патрона гирлянда не горит. Игрушки у ребят.',18)
-  talk([["Ты","Дядь Коль, а что с гирляндой?"],["Дядя Коля","Думали, сломалась. Оказалось, лампочка разбилась. Один патрон пустой, вот вся гирлянда и не горит."],["Дядя Саша","Хотели съездить за новой. Только вот машина не заводится."],["Дядя Коля","Да её ещё найти надо. Такие лампочки уже давно не продают."],["Ты","А я могу чем-нибудь помочь?"],["Дядя Саша","Игрушки у ребят поспрашивай. Поиграй с ними, может, отдадут."]],finish,'Пока!',['Предложить помощь',()=>{if(finish())repair()}])
+  if(has('men'))return repair()
+  const finish=()=>mark('men','Лампочка разбилась. Из-за пустого патрона гирлянда не горит. Поиграть с ребятами и поискать спрятанную игрушку у гаражей.',18)
+  talk([["Ты","Дядь Коль, а что с гирляндой?"],["Дядя Коля","Думали, сломалась. Оказалось, лампочка разбилась. Один патрон пустой, вот вся гирлянда и не горит"],["Дядя Саша","Хотели съездить за новой. Только вот машина не заводится"],["Дядя Коля","Да её ещё найти надо. Такие лампочки уже давно не продают"],["Ты","А я могу чем-нибудь помочь?"],["Дядя Саша","Игрушки у ребят поспрашивай. Поиграй с ними, может, отдадут. Одну ещё у гаражей спрятали, никак найти не можем"]],finish,'Пока!',['Предложить помощь',()=>{if(finish())repair()}])
  }
  // Money on the hallway shoe cabinet. Only the envelope disappears.
  const envelope=new T.Group()
@@ -198,10 +235,10 @@ function createWalkStory(){
  document.addEventListener('visibilitychange',()=>{if(document.hidden)checkpoint(true)})
  return {get midnight(){return data.minute===0},get treeSpeaking(){return !!treeLine&&(speechSynthesis.speaking||speechSynthesis.pending)},updateVoice(){if(muted||!levels[2])silence();else if(dialog.open&&voiceLine){const text=dialog.querySelector('p')?.textContent;if(text)voice(dialog.querySelector('b').textContent.split('   ·')[0],text)}},get talking(){return dialog.open},momBalance,peasPrice,change,start,get runningIntro(){return !!route},poseIntro(){route?.pose()},moveIntro(dt){
   if(!route.tick(dt)){
-   route.stop();route=null;clearControls();resumeRadio();intro();return false
+   route.stop();route=null;clearControls();intro();return false
   }
   return !!route.walking
- },checkpoint,chat,home,outside,has,take,talk,pcTicket,
+ },checkpoint,chat,home,outside,has,take,talk,pcTicket,requireGrans,porch,
   discovery78(id){
    if(id==='park78'&&has('petReturned'))return mark(id,'В конце «Марс атакует!» я увидел наш парк и свет между деревьями. Продавец увидел только помехи.',15)
    if(id==='contact78'&&has('park78'))return mark(id,'Луч поднял меня на борт тарелки. Там двое марсиан, и оба говорят по-русски!',15)
@@ -267,10 +304,22 @@ function createWalkStory(){
    return false
   },
   puckStep(stage,text){return mark('puck_'+stage,text,stage==='returned'?25:5,0,null,{'school.puck.v1':stage})},
-  stop(clean){route?.stop();route=null;silence();if(!clean)checkpoint(true);running=false;if(clean){data=fresh();sync()}},
+  stop(clean){turning=false;route?.stop();route=null;silence();if(!clean)checkpoint(true);running=false;if(clean){data=fresh();sync()}},
   permit(){if(has('cash')||invitation)return true;tell('Деньги на тумбочке справа от двери.');return false},
   needsPeas:()=>has('cash')&&!has('peas'),
-  reward(){return has('grans')&&!has('carReward')&&mark('carReward','Помог завести машину. Получил 4 ₽ за ремонт.',12,4,null,{'toy3':String(Math.max(state(3),1))})},
+  restoreToy(i){
+   if(state(i)||!has(i===3?'carReward':'toy87_'+i))return false
+   claimToy(i)
+   return true
+  },
+  grantToy(i){
+   if(!has('grans')||state(i))return false
+   const key=i===3?'carReward':'toy87_'+i
+   const patch={[i?'toy'+i:'flake']:'1'}
+   if(has(key))return commit(structuredClone(data),0,patch)
+   const text=(i===3?'Помог завести машину. Получил 4 ₽ за ремонт. ':'')+'Получил ёлочную игрушку «'+toyNames[i]+'».'
+   return mark(key,text,i===3?12:0,i===3?4:0,null,patch)
+  },
   receivePeas(){return momBalance()>=peasPrice&&mark('peas','Купил горошек у тёти Нины за '+peasPrice+' ₽ из маминых денег. Сдача '+change+' ₽ у меня в кармане.',32,change)},
   thanks(){talk([["Тётя Нина","Вот горошек и три рубля сдачи. Что-нибудь ещё будешь?"],["Ты","Спасибо! Я пока посмотрю"]])},
   buy(){talk([["Ты","Тёть Нин, мама за горошком послала. У вас остался?"],["Тётя Нина","Повезло тебе, последняя баночка!"]],shop.scanPeas,'Купить за '+peasPrice+' ₽',['Потом',null,()=>dialog.close()])},

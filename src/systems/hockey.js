@@ -23,6 +23,7 @@ function createYardHockey(school){
   el('teams').replaceChildren()
  }
  function open(){
+  if(!walkStory.requireGrans()||walkStory.restoreToy(2))return
   clearControls();el('back').hidden=false;state='choose';panel.hidden=false;document.body.classList.add('rinkMode')
   board.hidden=el('legend').hidden=true
   message('— Можно с вами?','— Конечно! Играем до трёх. Ты за кого?')
@@ -110,7 +111,7 @@ function createYardHockey(school){
  function goal(side){
   score[side]++;sound(true)
   if(score[side]===3){
-   const fresh=walkStory.has('grans')&&!prizes[2];if(fresh)saveToy(2,1)
+   const fresh=!prizes[2]&&claimToy(2)
    state='done';tally();message(side?'Ребята выиграли':'Победа!',score.join(' : ')+(fresh?' · Получен ёлочный конёк!':''))
    el('back').hidden=true;el('legend').hidden=true
    button('Сыграть ещё раз',()=>start(team),'#285aba')
