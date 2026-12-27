@@ -16,7 +16,7 @@ function setupPauseMenu(){
  },true)
  window.pcMix78=()=>paused||muted?0:levels[0]/100
  function freeze(value){
-  if(walkStory.talking)window.speechSynthesis?.[value?'pause':'resume']()
+  if(walkStory.talking||walkStory.runningIntro)window.speechSynthesis?.[value?'pause':'resume']()
   rental.club.attic?.reset()
   paused=value
   clearControls()

@@ -113,6 +113,8 @@ function wrapper(i){
 
  world.register('shop',{scene:hall,bounds:{minX:-3.57,maxX:4.37,minZ:-.22,maxZ:3.48}})
  const data=storage.importJSON('shop.v1','dvor.shop.test1')
+ let present=[0,1,2].includes(data?.present)?data.present:null
+ let choosing=false
  let turbo=data?.turbo||{slot:0,gift:false,found:false}
  const ferrari=()=>counts['0-51']>0
  function needsCard(){return !turbo.found&&!ferrari()&&!walkStory.has('flash81')&&!turbo.slot}
@@ -144,7 +146,7 @@ function wrapper(i){
   tapes.pop();wallet+=price
   return 'Не удалось сохранить. Деньги остались у тебя.'
  }
- function save(extra={}){ return storage.write({...extra,'shop.v1':JSON.stringify({version:1,turbo,tapes,wallet,owned,counts,serial,rubleTest:true,yardNoteTaken})})}
+ function save(extra={}){ return storage.write({...extra,'shop.v1':JSON.stringify({version:1,present,turbo,tapes,wallet,owned,counts,serial,rubleTest:true,yardNoteTaken})})}
  function sodaPoster(){
  const c=document.createElement('canvas');c.width=900;c.height=740
  const q=c.getContext('2d')
@@ -433,12 +435,19 @@ const station=(()=>{
  function start(){
  if((!inside&&!yardStream)||muted)return
  sound.src='https://radiorecord.hostingradio.ru/sd9096.aacp'
- sound.play().catch(()=>{})
+ sound.play().catch(e=>{if(e.name!=='AbortError'&&inside&&indoors&&sound.paused)unavailable()})
+ }
+ function unavailable(){
+  off();tell('Радио сейчас недоступно')
+ }
+ function off(){
+  stop();sound.volume=0;sound.pause()
+  if(sound.hasAttribute('src')){sound.removeAttribute('src');sound.load()}
  }
  function stop(){
  inside=false;yardStream=false;clearTimeout(retry)
  }
- sound.onerror=()=>{if(inside||yardStream){clearTimeout(retry);retry=setTimeout(start,12000)}}
+ sound.onerror=()=>{if(!sound.error)return;if(inside&&indoors)return unavailable();if(inside||yardStream){clearTimeout(retry);retry=setTimeout(start,12000)}}
  function fade(){
  if(inside||yardStream)return
  sound.volume*=.82
@@ -447,7 +456,7 @@ const station=(()=>{
  }
  let silent=false
  return {
- muteForPause(flag){sound.muted=flag},
+ off,get enabled(){return inside},muteForPause(flag){sound.muted=flag},
  toYard(){
   inside=false;yardStream=!sound.paused&&!!sound.getAttribute('src')
   sound.volume=0
@@ -470,7 +479,8 @@ const station=(()=>{
   const volume=sound.volume+(target-sound.volume)*(1-Math.exp(-dt*7))
   sound.volume=muted||!walking||volume<.0001&&target===0?0:volume
  },
- play(){yardStream=false;clearTimeout(retry);inside=true;silent=muted;start()},stop(){stop();fade()},update(){
+ play(){if(inside)return;yardStream=false;clearTimeout(retry);inside=true;silent=muted;start()},stop(){stop();fade()},update(){
+ if(!inside)return
  if(muted!==silent){silent=muted;if(muted){sound.pause();sound.volume=0}else start()}
  if(!muted){
  const volume=levels[1]/100/(1+.32*(indoors?Math.hypot(p.x+.395,p.z+2.58):Math.hypot(p.x-4.48,p.z+2.98)))
@@ -507,7 +517,7 @@ function zone(){
 let bags,bagIndex=0,qty=1,basket={},pending=null
 const total=o=>Object.keys(o).reduce((v,i)=>v+goods[i][1]*o[i],0)
 function switchTo(s){
- if(s==='walk'){basket={};qty=1;pending=null}
+ if(s==='walk'){choosing=false;basket={};qty=1;pending=null}
  state=s;last='';clearControls();document.body.classList.toggle('inspecting',s!=='walk')
 }
 function reply(s){notice=s;expiry=t+3.1;switchTo(state==='pay'?'look':'walk')}
@@ -530,7 +540,7 @@ function settle(){
  if(peasScan){
   peasScan=false
   const bought=walkStory.receivePeas();if(bought)walkStory.thanks()
-  reply(bought?'Горошек в карманах · Из маминых денег списано '+walkStory.peasPrice+' ₽ · Остаток '+walkStory.momBalance()+' ₽':'Покупка не сохранена. Мамины деньги на месте.')
+  reply(bought?'Горошек в карманах · Цена '+walkStory.peasPrice+' ₽ · Сдача +'+walkStory.change+' ₽':'Покупка не сохранена. Мамины деньги на месте.')
   return
  }
  const sum=total(pending),old={...owned}
@@ -548,6 +558,14 @@ function key(k){
  if(state==='scan'||paused)return
  const ok=k==='KeyE'||k==='Enter',back=k==='Escape'
  if(state==='talk'){
+ if(choosing){
+  if(back)switchTo('walk')
+  else if(/^gift[012]$/.test(k)||/^Digit[123]$/.test(k)){
+   const s=Number(k.at(-1))-(k.startsWith('Digit')?1:0)
+   if(collection.offers().includes(s))reply(collection.takePresent(s)?'В карманах · '+goods[s+3][0]+' · I — открыть':'Не удалось сохранить.')
+  }
+  return
+ }
  if(back||ok&&++line>=lines.length)switchTo('walk')
  else last=''
  return
@@ -557,6 +575,8 @@ function key(k){
  if(ok&&nearby()>=0){
  if(nearby()===0&&walkStory.needsPeas()){walkStory.buy();return}
  who=nearby();line=0;expiry=0
+ choosing=who===0&&collection.offers().length>0
+ if(choosing){switchTo('talk');return}
  let options=talks[who][1];const variant=visits[who]++%options.length;lines=options[variant];starts=[[true,true],[true,false],[false,true],[false,true]][who][variant]
  switchTo('talk');return
  }
@@ -594,10 +614,19 @@ function prompt(){
  node.textContent=t<expiry?notice:z?'E  ·  '+z:''
  }else if(state==='talk'){
  let title=document.createElement('strong')
+ if(choosing){
+  title.textContent='Тётя Нина'
+  const speech=document.createElement('p')
+  speech.textContent='С Новым годом! Ну что, выбирай: Turbo, Love is или Kinder. Сегодня угощаю!'
+  node.append(title,speech)
+  for(const s of collection.offers())button((s+1)+' · '+goods[s+3][0],'gift'+s,true)
+  button('Esc · Потом','Escape')
+ }else{
  title.textContent=(line%2===0)===starts?'Ты':talks[who][0]
  const speech=document.createElement('p');speech.textContent=lines[line];node.append(title,speech)
  button(line===lines.length-1?'E · Пока':'E · Дальше','KeyE',true)
  button('Esc · Закончить','Escape')
+ }
  }else if(state==='look'){
  orderPanel(node,goods,idx,qty,basket,wallet,key,total,t<expiry?notice:'')
  }else{
@@ -702,9 +731,9 @@ function frame(dt){
  prompt();drawHall()
 }
 
- const collection=createCollection({turbo,goods,owned,counts,save,get wallet(){return wallet},get serial(){return serial},set serial(v){serial=v},close(){if(state==='walk')expiry=0}})
+ const collection=createCollection({get present(){return present},set present(v){present=v},turbo,goods,owned,counts,save,get wallet(){return wallet},get serial(){return serial},set serial(v){serial=v},close(){if(state==='walk')expiry=0}})
 function resetInventory(){
-  tapes=[]
+  present=null;choosing=false;tapes=[]
   for(const map of [owned,counts])for(const key of Object.keys(map))delete map[key]
   Object.assign(turbo,{slot:0,gift:false,found:false});wallet=0;serial=0;yardNoteTaken=false;idx=3;notice=last='';expiry=0
  }

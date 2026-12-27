@@ -257,38 +257,55 @@ function buildRental(){
  }
  photo('maskPoster.jpg',-3.85,1.93,-7.82,1.29,1.92,0)
  photo('toyPoster.jpg',3.59,1.93,-7.82,1.29,1.92,0)
- let film,screen,hls,live=false
+ let film,screen,hls,live=false,atHome=false,session=0
  const channel='https://stream.smotrim.ru/hls2/doverie/playlist_3.m3u8'
- function stopTV(){
+ function stopTV(error=false){
   if(!live)return
-  live=false;screen.visible=false;film.volume=0;film.pause()
+  live=false;session++;screen.visible=false;film.volume=0;film.pause()
+  if(atHome){
+   crtSurface.material.map=crtMap
+   if(error===true&&indoors&&!menuOpen)tell('Канал сейчас недоступен')
+   atHome=false
+  }
   hls?.destroy();hls=null
   film.removeAttribute('src');film.load()
  }
- function startTV(){
+ function startTV(home=false){
   if(live)return
+  atHome=home===true
+  const id=++session
   if(!film){
    film=document.createElement('video')
    film.crossOrigin='anonymous';film.playsInline=true;film.volume=0
-   film.onplaying=()=>{screen.visible=live}
-   film.onerror=()=>{if(film.error)stopTV()}
    const map=new T.VideoTexture(film);map.colorSpace=T.SRGBColorSpace
    screen=new T.Mesh(new T.PlaneGeometry(1.03,.55),new T.MeshBasicMaterial({map}))
    screen.visible=false;screen.position.set(3.17,1.77*.68,-1.197);screen.rotation.y=pi
    resources.keep(map,screen.geometry,screen.material);hall.add(screen)
   }
   live=true
+  film.onplaying=()=>{
+   if(session!==id||!live)return
+   if(atHome)crtSurface.material.map=screen.material.map
+   else screen.visible=true
+  }
+  film.onerror=()=>{if(session===id&&film.error)stopTV(true)}
   if(film.canPlayType('application/vnd.apple.mpegurl'))film.src=channel
   else if(window.Hls?.isSupported()){
    hls=new Hls({backBufferLength:10})
-   hls.on(Hls.Events.ERROR,(_,e)=>{if(e.fatal)stopTV()})
+   hls.on(Hls.Events.ERROR,(_,e)=>{if(session===id&&e.fatal)stopTV(true)})
    hls.loadSource(channel);hls.attachMedia(film)
-  }else return stopTV()
+  }else return stopTV(true)
   tvTick()
-  film.play().catch(e=>{if(e.name!=='AbortError'&&live)stopTV()})
+  film.play().catch(e=>{if(session===id&&live&&(atHome||e.name!=='AbortError'))stopTV(true)})
  }
  function tvTick(){
   if(!live)return
+  if(atHome){
+   if(!indoors||menuOpen||shop.active||homeTape.active||!$('retro').hidden)return stopTV()
+   const d=Math.hypot(p.x-loungeTV.x,p.z-loungeTV.z)
+   film.volume=muted||paused||document.hidden||!document.hasFocus()?0:levels[0]/100*.85/(1+.18*d)
+   return
+  }
   if(!inside()||indoors||shop.active||menuOpen)return stopTV()
   const distance=Math.hypot(Vv()-21.17,U()-10.71)
   film.volume=muted||paused||document.hidden||!document.hasFocus()?0:levels[0]/100*.85/(1+.18*distance)
@@ -420,7 +437,7 @@ function buildRental(){
   if(typeof a==="number"){shelf.enter(a);return}
   shop.collection.video(a,false)
  }
- return {mars,club,tvTick,shelf,inside,limit,frame,focus,act,films,owned,lines,price:1,
+ return {mars,club,tvTick,get homeTV(){return atHome&&live},homeOn(){startTV(true)},homeOff(){if(atHome)stopTV()},shelf,inside,limit,frame,focus,act,films,owned,lines,price:1,
   issue(i){
    if(i===1||i!==chosen)return 'Выбери коробку у полки.'
    const error=shop.rent(films[i][1],1)

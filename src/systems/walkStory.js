@@ -1,6 +1,6 @@
 'use strict'
 function createWalkStory(){
- const momBudget=12,peasPrice=momBudget
+ const momBudget=15,peasPrice=12,change=momBudget-peasPrice
  const momBalance=()=>has('cash')&&!has('peas')?momBudget:0
  const key='story.v1',fmt=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')
  const fresh=()=>({events:{},minute:1000,log:[],point:null})
@@ -15,11 +15,11 @@ function createWalkStory(){
  document.head.append(css);document.body.append(dialog)
  window.speechSynthesis?.getVoices()
  let voiceLine=null,treeLine=null
- function voice(who,text,tree=false){
+ function voice(who,text,tree=false,events){
   treeLine=null
   if(!window.speechSynthesis)return
   speechSynthesis.cancel()
-  if(muted)return
+  if(muted||!levels[2])return
   const voices=speechSynthesis.getVoices().filter(v=>v.localService&&/^ru/i.test(v.lang))
   const male=who==='Парень'||who.startsWith('Дядя'),preferred=male?/pavel|павел|dmitry/i:/irina|ирина|svetlana/i
   const selected=voices.find(v=>preferred.test(v.name))||voices[0]
@@ -29,7 +29,11 @@ function createWalkStory(){
    treeLine=line
    line.onend=line.onerror=()=>{if(treeLine===line)treeLine=null}
   }
-  voiceLine=line;speechSynthesis.speak(line)
+  if(events){
+   line.onstart=events.start;line.onend=events.end;line.onerror=events.error
+  }
+  voiceLine=line
+  try{speechSynthesis.speak(line);return line}catch{events?.error()}
  }
  function silence(){treeLine=null;window.speechSynthesis?.cancel()}
  dialog.addEventListener('close',()=>{if(!dialog.open)silence()})
@@ -79,7 +83,7 @@ function createWalkStory(){
    if(!dialog.open)talk([['Дневник','Не удалось сохранить прогулку. Проверь свободное место в браузере.']])
    return false
   }
-  data=d;sync();return true
+  data=d;sync();if(amount)shop.syncWallet();return true
  }
  function mark(id,text,weight=0,amount=0,done,extra){
   if(has(id)){done?.();return true}
@@ -90,7 +94,7 @@ function createWalkStory(){
   d.minute=has("final82")?0:Math.max(d.minute,Math.min(1429,d.minute+weight))
   if(text)d.log.push([d.minute,text])
   const ok=commit(d,amount,extra)
-  if(ok&&firstTick&&has('noticedClock')){const text=id==='first'?'А что там в кармане? Ого, рубль! И часы наконец пошли.':'Часы наконец пошли. Запишу в дневник.';if(shop.active)shop.feedback(text);else if(indoors)tell(text);else{message=text;until=t+4}}if(ok)done?.()
+  if(ok&&id!=='first'&&firstTick&&has('noticedClock')){const text='Часы наконец пошли. Запишу в дневник.';if(shop.active)shop.feedback(text);else if(indoors)tell(text);else{message=text;until=t+4}}if(ok)done?.()
   return ok
  }
  function checkpoint(force=false){
@@ -102,10 +106,10 @@ function createWalkStory(){
   if(now!==previous&&commit({...data}))previous=now
  }
  function take(){
-  if(mark('cash','Взял с тумбочки 12 ₽ на горошек.'))tell('Мамины 12 ₽ на горошек — в отдельном кармане.')
+  if(mark('cash','Взял с тумбочки 15 ₽ на горошек.'))tell('Мамины 15 ₽ на горошек — в отдельном кармане.')
  }
  function intro(){
-  talk([["Мама","Оторвись от своих игр на минутку. Сбегай за горошком к тёте Нине, заодно проветришься. Деньги на тумбочке в прихожей, смотри, не потеряй."],["Ты","Ладно, мам."]],()=>mark('intro','Мама попросила купить горошек у тёти Нины.'))
+  talk([["Мама","Отдохни от своих игр и заодно прогуляйся, нужно в магазин за горошком зайти. Деньги на банку на тумбочке, сдачу себе оставь"],["Ты","Ладно, мам."]],()=>mark('intro','Мама попросила купить горошек у тёти Нины.'))
  }
  function pcTicket(){
   if(has('pc75')){talk([['Администратор',has('pcDebt')?'Билет у тебя. Рубль занесёшь потом.':'Билет у тебя, третий свободен.']]);return}
@@ -119,7 +123,7 @@ function createWalkStory(){
    if(commit(d,debt?0:-1))shop.syncWallet()
   },debt?'Записать в долг':'Заплатить 1 ₽',['Не сейчас',null,()=>dialog.close()])
  }
- function start(){
+ function start(newGame){
   if(invitation)return
   running=true;previous='';sync();garland80(0);if(has('final82'))finale82.restore()
   const a=data.point
@@ -134,18 +138,25 @@ function createWalkStory(){
   if(has('attic75')&&!data.leftAttic&&!has('floor75'))rental.club.resumeAttic()
   if(indoors&&ready)changeModel(outfit,flat,p,homeAngle)
   if(!indoors&&!has('first')&&!shop.active)outside()
-  if(!has('intro')){p.set(-2.52,0,4.35);homeAngle=pi;route=[[-2.52,1.65],[2.52,1.65],[2.52,4.55]];tell('Мама с кухни: «Иди сюда на минутку!»');voice('Мама','Иди сюда на минутку!')}
+  if(!has('intro')){
+   if(newGame)route=createIntro84((who,text,events)=>voice(who,text,false,events),silence)
+   else{p.set(2.52,0,4.55);hero.root.rotation.y=homeAngle=pi/2;intro()}
+  }
   else if(indoors&&has('peas')&&!has('home'))home()
  }
  function home(){
   if(!has('peas')||has('home'))return
-  talk([["Мама","Принёс? Умница. Давай раздевайся."],["Ты","Мам, ну ещё пять минут! Мы ёлку во дворе наряжать будем."],["Мама","Ладно, беги. Только к столу возвращайся. На, возьми себе на сладкое."]],()=>mark('home','Отдал горошек. Мама дала карманные и разрешила ещё погулять.',38,4),'Спасибо, мам!')
+  talk([["Мама","Принёс? Умница. Давай раздевайся."],["Ты","Мам, ну ещё пять минут! Мы ёлку во дворе наряжать будем."],["Мама","Ладно, беги. Только к столу возвращайся. На, возьми себе на сладкое."]],()=>mark('home','Отдал горошек. Мама дала 5 ₽ на сладкое и разрешила ещё погулять.',38,5),'Спасибо, мам!')
  }
  function outside(){
   if(invitation)return
   if(!has('first')){
    const bonus=outfit[1]===1
-   talk([["Ты","Странно... Пока собирался, ни минуты не прошло. Часы встали, что ли?"]],()=>{if(mark('noticedClock','Часы стоят на 16:40.'))mark('first',bonus?'В подкладке пальто нашёл рубль.':'',bonus?8:0,bonus?1:0)})
+   talk([["Ты","Странно… Пока собирался, ни минуты не прошло. Часы встали, что ли?"]],()=>{
+    if(has('first')||!mark('noticedClock','Часы стоят на 16:40.'))return
+    if(mark('first',bonus?'В подкладке пальто нашёл рубль.':'',bonus?8:0,bonus?1:0)&&bonus)
+     talk([['Ты','О, рубль в кармане!']])
+   })
   }else if(has('home'))mark('second','Снова во дворе. До Нового года ещё есть время.',10)
   checkpoint(true)
  }
@@ -185,11 +196,11 @@ function createWalkStory(){
  envelope.visible=!has('cash')
  window.addEventListener('pagehide',()=>checkpoint(true))
  document.addEventListener('visibilitychange',()=>{if(document.hidden)checkpoint(true)})
- return {get treeSpeaking(){return !!treeLine&&(speechSynthesis.speaking||speechSynthesis.pending)},updateVoice(){if(muted||!levels[2])silence();else if(dialog.open&&voiceLine){const text=dialog.querySelector('p')?.textContent;if(text)voice(dialog.querySelector('b').textContent.split('   ·')[0],text)}},get talking(){return dialog.open},momBalance,peasPrice,start,get runningIntro(){return !!route},moveIntro(dt){
-  if(!route)return false
-  const [x,z]=route[0],dx=x-p.x,dz=z-p.z,len=Math.hypot(dx,dz)
-  if(len<=.07){route.shift();if(!route.length){route=null;homeAngle=Math.PI/2;intro();return false}return true}
-  houseStep(dx/len,dz/len,1,Math.min(dt*1.48,len/3.17));return true
+ return {get midnight(){return data.minute===0},get treeSpeaking(){return !!treeLine&&(speechSynthesis.speaking||speechSynthesis.pending)},updateVoice(){if(muted||!levels[2])silence();else if(dialog.open&&voiceLine){const text=dialog.querySelector('p')?.textContent;if(text)voice(dialog.querySelector('b').textContent.split('   ·')[0],text)}},get talking(){return dialog.open},momBalance,peasPrice,change,start,get runningIntro(){return !!route},poseIntro(){route?.pose()},moveIntro(dt){
+  if(!route.tick(dt)){
+   route.stop();route=null;clearControls();resumeRadio();intro();return false
+  }
+  return !!route.walking
  },checkpoint,chat,home,outside,has,take,talk,pcTicket,
   discovery78(id){
    if(id==='park78'&&has('petReturned'))return mark(id,'В конце «Марс атакует!» я увидел наш парк и свет между деревьями. Продавец увидел только помехи.',15)
@@ -256,14 +267,14 @@ function createWalkStory(){
    return false
   },
   puckStep(stage,text){return mark('puck_'+stage,text,stage==='returned'?25:5,0,null,{'school.puck.v1':stage})},
-  stop(clean){route=null;silence();if(!clean)checkpoint(true);running=false;if(clean){data=fresh();sync()}},
+  stop(clean){route?.stop();route=null;silence();if(!clean)checkpoint(true);running=false;if(clean){data=fresh();sync()}},
   permit(){if(has('cash')||invitation)return true;tell('Деньги на тумбочке справа от двери.');return false},
   needsPeas:()=>has('cash')&&!has('peas'),
   reward(){return has('grans')&&!has('carReward')&&mark('carReward','Помог завести машину. Получил 4 ₽ за ремонт.',12,4,null,{'toy3':String(Math.max(state(3),1))})},
-  receivePeas(){return momBalance()>=peasPrice&&mark('peas','Купил горошек у тёти Нины за '+peasPrice+' ₽ из маминых денег.',32)},
-  thanks(){talk([["Ты","Спасибо, тёть Нин!"],["Тётя Нина","Что-нибудь ещё будешь?"],["Ты","Я пока посмотрю."]])},
+  receivePeas(){return momBalance()>=peasPrice&&mark('peas','Купил горошек у тёти Нины за '+peasPrice+' ₽ из маминых денег. Сдача '+change+' ₽ у меня в кармане.',32,change)},
+  thanks(){talk([["Тётя Нина","Вот горошек и три рубля сдачи. Что-нибудь ещё будешь?"],["Ты","Спасибо! Я пока посмотрю"]])},
   buy(){talk([["Ты","Тёть Нин, мама за горошком послала. У вас остался?"],["Тётя Нина","Повезло тебе, последняя баночка!"]],shop.scanPeas,'Купить за '+peasPrice+' ₽',['Потом',null,()=>dialog.close()])},
-  item:()=>!has('cash')?'':'<div class="row11"><span>Мамины деньги на горошек</span><b>'+momBalance()+' ₽</b></div>'+(has('peas')&&!has('home')?'<div class="row11">Горошек для оливье</div>':''),
+  item:()=>momBalance()?'<div class="row11"><span>Мамины деньги на горошек</span><b>'+momBalance()+' ₽</b></div>':(has('peas')&&!has('home')?'<div class="row11">Горошек для оливье</div>':''),
   journal:()=>'<ol class="journalEntries">'+data.log.map(([m,s])=>'<li><time>'+fmt(m)+'</time><p>'+s+'</p></li>').join('')+'</ol>'
  }
 }

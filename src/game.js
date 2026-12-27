@@ -2482,19 +2482,20 @@ B(-.68,.35,6.97,.64,.69,.38,0x35527c);B(-.68,.29,7.17,.51,.39,.11,0x4777af)
 B(-.68,.46,7.24,.11,.09,.025,honey)
 roomSolids.push([-4.56,5.7,1.3,3.2],[-.68,6.97,.68,.45])
 // Console and CRT.
+const pad84=group(-.8,.05,4.19,0,flat)
+const wire85=makePad85(pad84),crt85=createCrt85()
+wire85()
 at(-1.16,0,3.04,0,()=>{
 B(0,.34,0,1.86,.68,.93,walnut)
 B(0,.36,.48,1.73,.47,.04,ink)
 for(let i=0;i<9;i++)B(-.73+i*.115,.33,.53,.09,.36,.14,[blue,wine,honey][i%3])
-B(-.17,1.24,-.11,1.26,1.06,.78,0x282635)
+B(-.24,.695,-.085,1.07,.03,.66,0x171723)
+B(-.24,1.24,-.085,1.16,1.06,.73,0x282635)
 B(-.24,1.26,.292,1.01,.79,.055,0x111d36)
-for(let j=0;j<10;j++)B(-.24,.937+j*.069,.331,.91,.066,.03,j%2?0x42358f:0x3e3285,glow)
-for(let j=0;j<7;j++)B(-.57+.102*j,1.22+.073*sin(j),.365,.086,.11,.03,j%2?0xff6056:0xffdb72,glow)
-B(.61,.79,.15,.58,.18,.47,ink);B(.61,.956,.08,.33,.19,.066,0x161525);B(.61,.965,.118,.25,.105,.01,0xed8145)
-D(.78,.889,.3,.021,.014,.021,red,glow)
-rod(.55,.74,.37,.36,.08,.96,.016,ink)
-D(.36,.074,.98,.28,.076,.14,ink);for(let i=0;i<3;i++)D(.42+.06*i,.144,.98,.026,.016,.026,red)
-B(.224,.145,.98,.13,.013,.04,steel);B(.224,.146,.98,.04,.013,.13,steel)
+B(.66,.77,.15,.5,.18,.47,ink)
+B(.66,.956,.08,.33,.192,.066,0x161525);B(.66,.965,.118,.25,.105,.01,0xed8145)
+D(.81,.867,.3,.021,.014,.021,red,glow)
+B(.61,.76,.412,.097,.06,.065,0x121218)
 })
 roomSolids.push([-1.16,3.04,1.9,1.15])
 bulb(-2,2.9,5,0xffc87d,13,6);bulb(2.7,2.8,5,0xffe2a3,11,6)
@@ -2548,20 +2549,14 @@ const crtMap=new T.CanvasTexture(crtCanvas);crtMap.colorSpace=T.SRGBColorSpace
 const crtSurface=new T.Mesh(crtGlass,new T.MeshBasicMaterial({map:crtMap}))
 resources.keep(crtGlass,crtMap,crtSurface.material)
 crtSurface.position.y=1.29;tvDisplay.add(crtSurface)
-function paintCRT(weather){
+function paintCRT(){
  const ctx=crtCanvas.getContext('2d')
- ctx.fillStyle=weather?'#4562ad':'#15182a';ctx.fillRect(0,0,320,240)
- if(weather){
-  ctx.fillStyle='#ffdf72';ctx.beginPath();ctx.arc(241,73,29,0,2*pi);ctx.fill()
-  ctx.fillStyle='#185641'
-  for(let x=64;x<180;x+=47){ctx.beginPath();ctx.moveTo(x,86);ctx.lineTo(x+47,216);ctx.lineTo(x-47,216);ctx.fill()}
-  ctx.fillStyle='#fff';ctx.fillRect(0,198,320,42)
- }
+ ctx.fillStyle='#15182a';ctx.fillRect(0,0,320,240)
  const reflection=ctx.createRadialGradient(78,16,0,86,20,215)
  reflection.addColorStop(0,'rgba(179,209,239,.31)');reflection.addColorStop(1,'rgba(102,136,180,0)')
  ctx.fillStyle=reflection;ctx.fillRect(0,0,320,240);crtMap.needsUpdate=true
 }
-paintCRT(false)
+paintCRT()
 bake(shell);parent=scene
 for(let [x,z,w,d] of [[-3.5,-2.07,4,2.35],[-1.56,-2.05,1.25,1.2],[loungeTV.x,loungeTV.z,1.4,2.12],[2,-2.11,2.7,2],[4.94,-2.4,1.3,1.7]])shade(flat,w,d,x,z)
 let indoors=!invitation,dressing=false,ready=!!invitation
@@ -2638,12 +2633,12 @@ if(restoring!==true&&!walkStory.permit())return
 if(ready&&restoring!==true)beginTransition()
 unlock()
 if(!ready){closet();return}
-shop.station.toYard();indoors=false;world.enter('courtyard');document.body.classList.remove('indoor')
+rental.homeOff();shop.station.toYard();indoors=false;world.enter('courtyard');document.body.classList.remove('indoor')
 changeModel(outfit,scene,new V(-9.47,0,-8.36),0)
 air=false;vy=0;keys={};joy=[0,0];angle=0;yaw=pi+.23;pitch=.42;offset=0;arm=1.45;until=0;started=0;camera(1);crunch();if(restoring!==true)walkStory.outside()
 }
 function comeHome(fromMenu=false){const walkingIn=!indoors&&fromMenu!==true;packing=0;flightBall=null;powderBall.visible=false;$('pack').textContent="F · Слепить";
-endLook();indoors=true;if(!menuOpen)shop.station.play();world.enter('apartment');ready=walkingIn;keys={};joy=[0,0];until=0
+endLook();indoors=true;if(!menuOpen)resumeRadio();world.enter('apartment');ready=walkingIn;keys={};joy=[0,0];until=0
 document.body.classList.add('indoor')
 if(speaker)speaker.stop()
 if(audio)for(let b of [radio,garage]){b.gain.cancelScheduledValues(audio.currentTime);b.gain.value=0}
@@ -2657,11 +2652,11 @@ $('insert').hidden=false;$('eject').hidden=true;$('again').hidden=!cart
 $('cartMsg').textContent=cart?.name||'Выбери свой картридж Mega Drive / Genesis'
 $('crtStatus').textContent='Локальная приставка'
 }
-function powerOff(){if(indoors)shop.station.play()
+function powerOff(){if(indoors)resumeRadio()
 eject();$('retro').hidden=true;keys={};window.focus()
 if(audio&&!muted)audio.resume()
 }
-function boot(){shop.station.stop()
+function boot(){rental.homeOff();shop.station.off()
 eject();keys={};joy=[0,0]
 $('retro').hidden=false;if(!cart)return;$('insert').hidden=true;$('eject').hidden=false
 $('crtStatus').textContent='Включаем приставку…'
@@ -2693,15 +2688,27 @@ f=new File([b],f.name.replace(/\.smd$/i,'.bin'));a=b
 if(String.fromCharCode(...a.slice(256,260))!=='SEGA'){$('cartMsg').textContent='Нужен картридж Mega Drive без ZIP';return}
 cart=f;boot()
 }
-let channel=0,homeMsg='',msgEnds=0,radioOn=false,tuneAt=0,melody=0
+let homeMsg='',msgEnds=0,radioEnabled=true
 function tell(s){homeMsg=s;msgEnds=t+2.1}
-function television(){
-channel=(channel+1)%3
-paintCRT(channel===1)
-tell(['Настроечная таблица','Прогноз на завтра. Опять снег!','Телевизор выключен'][channel])
+function resumeRadio(){
+ if(radioEnabled&&!rental.homeTV)shop.station.play()
+ else shop.station.off()
 }
+function toggleRadio(){
+ radioEnabled=!shop.station.enabled
+ if(radioEnabled){rental.homeOff();resumeRadio()}
+ else shop.station.off()
+}
+function television(){
+ if(rental.homeTV){rental.homeOff();return}
+ radioEnabled=false;shop.station.off();rental.homeOn()
+}
+const vhsButton=document.createElement('button')
+vhsButton.hidden=true;vhsButton.textContent='Вставить кассету VHS'
+vhsButton.onclick=()=>{rental.homeOff();homeTape.insert()}
+$('interact').after(vhsButton)
 function closestHome(){
-let list=[[-1.16,3.44,'Включить приставку',boot],[3.76,-2.1,ready?'Выйти во двор':'Собраться на улицу',outdoors],[2,-1.44,'Собраться на улицу',closet],[loungeTV.x+.62,loungeTV.z,...(homeTape.owns()?['Вставить кассету',homeTape.insert]:['Переключить телевизор',television])],[-.395,-1.58,radioOn?'Выключить кассету':'Включить кассету',()=>{radioOn=!radioOn;melody=0}],[3,6.1,'Взять мандарин',()=>{tell('Кожуру на батарею. Теперь пахнет праздником!');crunch(.43)}],[1,3.6,'Поставить чайник',()=>{tell('Закипел!');if(audio)tone(650,1450,1.4,.08)}],[4.69,3.72,'Заглянуть в холодильник',()=>tell('Холодец и записка «До вечера не трогать!»')]]
+let list=[[-1.16,3.44,'Включить приставку',boot],[3.76,-2.1,ready?'Выйти во двор':'Собраться на улицу',outdoors],[2,-1.44,'Собраться на улицу',closet],[loungeTV.x+.62,loungeTV.z,rental.homeTV?'Выключить телевизор':'Включить телевизор',television],[-.395,-1.58,shop.station.enabled?'Выключить радио':'Включить радио',toggleRadio],[3,6.1,'Взять мандарин',()=>{tell('Кожуру на батарею. Теперь пахнет праздником!');crunch(.43)}],[1,3.6,'Поставить чайник',()=>{tell('Закипел!');if(audio)tone(650,1450,1.4,.08)}],[4.69,3.72,'Заглянуть в холодильник',()=>tell('Холодец и записка «До вечера не трогать!»')]]
 if(!walkStory.has('cash'))list.push([4.87,-1.72,'Взять деньги на горошек',walkStory.take])
 return list.map(a=>[...a,Math.hypot(p.x-a[0],p.z-a[1])]).filter(a=>a[4]<1.91).sort((a,b)=>a[4]-b[4])[0]
 }
@@ -2722,15 +2729,16 @@ let center=p.x*clamp(1.19-aspect*.37,.25,1)
 let depth=p.z*.83+.13
 lens.position.set(center,4.02+front*2.82,depth+6.33-front*1.46)
 lens.lookAt(center,.69,depth-.2)
-let a=closestHome()
+let a=walkStory.runningIntro?null:closestHome()
 $('where').lastChild.nodeValue=p.z>2.4?(p.x<0?'Детская':'Кухня'):p.z>.9?'Коридор':p.x<.9?'Гостиная':'Прихожая'
 shop.syncWallet();$('indoorsHint').textContent=t<msgEnds?homeMsg:a?'E · '+a[2]:''
 $('interact').hidden=!a
+vhsButton.hidden=a?.[3]!==television||!homeTape.owns()
 $('doors').classList.toggle('hasAction',!!a)
 $('indoorsHint').hidden=t>=msgEnds
 if(a)$('interact').textContent=(document.body.classList.contains('touchUI')?'':'E   ·   ')+a[2];$('where').firstElementChild.textContent=$('time').textContent
 $('street').hidden=true;$('change').hidden=true;$('crt').hidden=true
-if(radioOn&&audio&&t>tuneAt){let n=[330,392,494,587,523,494,392,294,330,370,440,494,440,370,294,247][melody++%16];tone(n,n,.49,.065,0,musicBus);tone(n/2,n/2,.59,.043,0,musicBus);tuneAt=t+.27}
+
 }
 function homeKey(k){
 if(dressing){if(k==='Escape')closeWardrobe();else if(k==='KeyE'||k==='Enter')putOn();return}
@@ -2753,6 +2761,7 @@ for(let i=0;i<2;i++){hero.legs[i].rotation.x=d>.04?.51*sin(step+i*pi):0;hero.arm
 houseView(aspect)
 }
 hero.body.position.y=.009*sin(t*3)
+walkStory.poseIntro()
 renderer.render(flat,lens);startup.rendered()
 }
 
@@ -3002,7 +3011,7 @@ let menuClock=0,menuSection='';
 function menuText(section,text){menuSection=section;menuDetails.hidden=false;menuDetails.textContent=text;}
 function menuSound(){setMuted(!muted);showMenuSettings()}
 function showMenuSettings(){menuText('settings','Звуки двора, шаги и голоса.');const b=document.createElement('button');b.textContent=muted?'Включить звук':'Выключить звук';b.onclick=menuSound;menuDetails.append(b);}
-function returnToTitle(clean){finale82.reset();walkStory.stop(clean);night81.stop();collector81.reset();if(!clean)pocketPet.flush();
+function returnToTitle(clean){rental.homeOff();finale82.reset();walkStory.stop(clean);night81.stop();collector81.reset();if(!clean)pocketPet.flush();
  menuOpen=true
  if(hockey.active)hockey.leave()
  if(shop.collection.active)shop.collection.close()
@@ -3015,12 +3024,12 @@ function returnToTitle(clean){finale82.reset();walkStory.stop(clean);night81.sto
  clearControls();reset()
  school.returnHome(clean)
  if(clean){
-  t=step=0;swipe=-1;nextKid=3;kidLine=0;tuneAt=melody=0;earned=hung=false;prizes.fill(0);outfit=[0,0,0];draft=outfit.slice()
+  t=step=0;swipe=-1;nextKid=3;kidLine=0;earned=hung=false;prizes.fill(0);outfit=[0,0,0];draft=outfit.slice()
   pocketPet.reset();shop.resetInventory();notePaper.visible=true;rumourHeard=false;rumourEnd=0
   for(const obj of pendants)obj.visible=false
   frosty.restore();snowRelief.clear();mark=tracks.count=0
   for(const pile of splats){scene.remove(pile);resources.disposeTree(pile)}
-  splats.length=0;radioOn=false;channel=0;paintCRT(false)
+  splats.length=0;radioEnabled=true;paintCRT()
   if(location.hash==='#shop')history.replaceState(history.state,'',location.pathname+location.search)
  }
  comeHome(true);awardLabel();started=0;msgEnds=0;homeMsg='';focus=null
@@ -3036,7 +3045,7 @@ function setupWalkMenu(){
  const saved=save.hasProgress()
  resume.disabled=!saved
  ;(saved?resume:fresh).classList.add('menu-primary')
- resume.onclick=()=>{if(save.hasProgress())beginWalk()}
+ resume.onclick=()=>{if(save.hasProgress())beginWalk(false)}
  fresh.onclick=()=>{
   if(!save.hasProgress()){save.set('started.v1','1');beginWalk();return}
   nav.hidden=true
@@ -3057,7 +3066,7 @@ function setupWalkMenu(){
   if(event.code==='Escape'&&menuSection==='reset')menuDetails.querySelector('button')?.click()
  })
 }
-function beginWalk(){if(!menuOpen)return;startup.begin('Готовим прогулку…');menuOpen=false;pocketPet.flush();if(indoors)shop.station.play();menuPanel.hidden=true;document.body.classList.remove('main-menu-open');clearControls();unlock();updateSoundLevels();document.activeElement?.blur();walkStory.start();if(location.hash==='#shop'&&indoors){ready=true;outdoors();p.set(3,0,15);yaw=pi;pitch=.21;offset=-2.4;arm=5.76;camera(1)}}
+function beginWalk(newGame=true){if(!menuOpen)return;startup.begin('Готовим прогулку…');menuOpen=false;pocketPet.flush();if(indoors&&!newGame)resumeRadio();menuPanel.hidden=true;document.body.classList.remove('main-menu-open');clearControls();unlock();updateSoundLevels();document.activeElement?.blur();walkStory.start(newGame);if(!walkStory.runningIntro&&location.hash==='#shop'&&indoors){ready=true;outdoors();p.set(3,0,15);yaw=pi;pitch=.21;offset=-2.4;arm=5.76;camera(1)}}
 if(menuOpen){menuPanel.hidden=false;document.body.classList.add('main-menu-open');setupWalkMenu();$('menuSettings').onclick=showMenuSettings;$('menuControls').onclick=()=>menuText('controls','WASD / стрелки — движение. Shift — бег. Пробел — прыжок. Мышь с зажатой кнопкой — обзор. E — действие. F — снежок. G — снежный ангел. R — вернуться на старт.');$('menuAbout').onclick=()=>menuText('about','Зимняя прогулка в России начала девяностых. Гуляй, играй, собирай ёлочные игрушки или просто наслаждайся вечером. Таймера прогулки нет.');}
 function drawMainMenu(dt){
  menuClock+=dt;menuCamera.aspect=innerWidth/innerHeight;menuCamera.updateProjectionMatrix();

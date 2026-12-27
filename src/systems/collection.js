@@ -20,25 +20,40 @@ const {goods,owned,counts,save}=bag,photos=albumPhotos
  const mark=i=>'<i class="pack11 p'+i+'">'+['Turbo','Love is…','Kinder','Koukou','★','●'][i]+'</i>'
  function imageOf(s,i){
  if(s!==2)return '<img alt="" draggable="false" src="'+photos[(s?8:0)+i]+'">'
- return '<svg class="pingo92" viewBox="0 0 400 400" role="img" aria-label="'+sets[2][3][i]+'"><circle cx="200" cy="200" r="194" fill="white" stroke="#fff8e6" stroke-width="6"/><image href="assets/pingos/0'+(30+i)+'.jpg" x="65" y="65" width="270" height="270" preserveAspectRatio="xMidYMid meet"/></svg>'
+ return '<img class="pingo92" draggable="false" alt="'+sets[2][3][i]+'" style="box-sizing:border-box;padding:4%;object-fit:contain" src="assets/kinder-peppy-pingos/'+(i===9?'10.png':'0'+(i+1)+'.webp')+'">'
 
  }
- function can(){return !menuOpen&&!mode&&!miniGames.active&&!dressing&&$('retro').hidden&&!shop.inspect&&!air&&ride<0&&angel<0&&!frosty.busy}
+ function can(){return !walkStory.runningIntro&&!menuOpen&&!mode&&!miniGames.active&&!dressing&&$('retro').hidden&&!shop.inspect&&!air&&ride<0&&angel<0&&!frosty.busy}
  function close(){dlg.close();clearControls();toggle.blur();warning='';bag.close()}
  function show(v){
  view=v
  if(!dlg.open){clearControls();if(v==='video')dlg.show();else dlg.showModal()}
  render()
  }
- function openPack(){
- if(series>2||!unopened(series)||!['bag','offer'].includes(view))return
+ const missing=s=>sets[s][2].map((_,i)=>i).filter(i=>!qty(s,i))
+ function offers(){
+  return bag.present===null&&walkStory.has('final82')&&walkStory.midnight&&!finale82.active?[0,1,2].filter(s=>missing(s).length):[]
+ }
+ function takePresent(s){
+  if(!offers().includes(s))return false
+  bag.present=s
+  if(save())return true
+  bag.present=null
+  return false
+ }
+ function openPack(gift=false){
+ if(series>2||(gift?bag.present!==series:!unopened(series))||!['bag','offer'].includes(view))return
  const old={...bag.turbo}
- card=series===0&&old.slot===1?0:Math.floor(Math.random()*sets[series][2].length)
+ const previous=bag.present,pool=gift?missing(series):null
+ if(gift&&!pool.length)return
+ card=gift?pool[Math.floor(Math.random()*pool.length)]:series===0&&old.slot===1?0:Math.floor(Math.random()*sets[series][2].length)
  const id=code(series,card),n=qty(series,card)
- if(series===0&&old.slot)bag.turbo.slot--
+ if(!gift&&series===0&&old.slot)bag.turbo.slot--
  if(id==='0-51')bag.turbo.found=true
- owned[name(series)]--;counts[id]=n+1;bag.serial++
- if(!save()){Object.assign(bag.turbo,old);owned[name(series)]++;counts[id]=n;bag.serial--;warning='Не удалось сохранить. Упаковка осталась в кармане.';render();return}
+ if(!gift)owned[name(series)]--
+ counts[id]=n+1;bag.serial++
+ if(previous===series&&(gift||!missing(series).length))bag.present=null
+ if(!save()){Object.assign(bag.turbo,old);bag.present=previous;if(!gift)owned[name(series)]++;counts[id]=n;bag.serial--;warning='Не удалось сохранить. Упаковка осталась в кармане.';render();return}
  fresh=!n;warning=''
  if(audio){tone(660,720,.15,.045);tone(990,1100,.23,.04,.1)}
  show('reveal')
@@ -56,6 +71,7 @@ const {goods,owned,counts,save}=bag,photos=albumPhotos
  }else if(view==='bag'){
  head='Карманы'
  let rows=walkStory.item()+(walkStory.has('flash81')?'<div class="row11">Карманный фонарик с батарейками<b>× 1</b></div>':'')+(walkStory.has('star81')&&!walkStory.has('final82')?'<div class="row11">Звезда для ёлки<b>× 1</b></div>':'')+(walkStory.has('bulb79')&&!walkStory.has('given80')?'<div class="row11"><span>Лампочка для гирлянды</span><b>× 1</b></div>':'')+(walkStory.petHeld()?'<div class="row11"><span>Тамагочи</span>'+pickButton('pet','Открыть','sun11')+'</div>':'')+(walkStory.hasMedkit()?'<div class="row11"><span>Аптечка</span><b>× 1</b></div>':'')+(school.hasPuck?'<div class="row11">Шайба · С. К.</div>':'')+rental.films.map(([title,id],i)=>rental.owned().includes(id)?'<div class="row11"><span>VHS · '+title+'</span>'+pickButton('tape'+i,'Открыть')+'</div>':'').join('')
+ if(bag.present!==null)rows+='<div class="row11">'+mark(bag.present)+'<span>'+name(bag.present)+' · Подарок Нины</span>'+pickButton('present','Открыть','sun11')+'</div>'
  for(let i=0;i<6;i++)if(unopened(i)){
  rows+='<div class="row11">'+mark(i)+'<span>'+name(i)+' <small>× '+unopened(i)+'</small></span>'+(i<3?pickButton('open'+i,'Открыть','sun11'):'<small>В запасе</small>')+'</div>'
  }
@@ -121,6 +137,7 @@ const {goods,owned,counts,save}=bag,photos=albumPhotos
  if(a.startsWith('line')){reply=+a.slice(4);render();return}
  if(a==='choose'){rental.choose(videoKey);close();return}
  if(a==='close')return close()
+ if(a==='present'&&bag.present!==null){series=bag.present;return openPack(true)}
  if(a==='unwrap')return openPack()
  if(a==='gallery')return show('grid')
  if(a==='bag')return show('bag')
@@ -157,5 +174,5 @@ const {goods,owned,counts,save}=bag,photos=albumPhotos
  }
  return true
  }
- return {close,input,video,journalButton,checkout(i){videoKey=i;warning='';show('checkout')},offer(i){series=i;show('offer')},get active(){return dlg.open}}
+ return {offers,takePresent,close,input,video,journalButton,checkout(i){videoKey=i;warning='';show('checkout')},offer(i){series=i;show('offer')},get active(){return dlg.open}}
 }
