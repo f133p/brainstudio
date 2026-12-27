@@ -49,7 +49,7 @@ function createSchoolYard(){
  function obstacle(x,z,w,d){blocks.push({x,z,w:w/2,d:d/2,c:1,s:0})}
  function batch(fn,solid=false){
   const saved=parent,g=parent=group(0,0,0,0,yard)
-  fn();bake(g);parent=saved
+  fn();fixedCaster(bake(g));parent=saved
   if(solid)zone.cameraBlocks.push(g)
   return g
  }
@@ -59,7 +59,7 @@ function createSchoolYard(){
   B(x,h,z,warm?.55:1.36,.35,.42,iron)
   B(x,h-.1,z,warm?.46:1.23,.31,.45,warm?amber:0xe6ffff,glow)
   B(x,h+.2,z,warm?.62:1.41,.08,.5,roof)
-  const bulb=new T.PointLight(warm?0xffb65d:0x99dcff,warm?30:115,warm?7:12);bulb.position.set(x,h-.38,z);yard.add(bulb)
+  const bulb=new T.PointLight(warm?0xffb65d:0x99dcff,warm?30:115,warm?7:12);bulb.position.set(x,h-.38,z);yard.add(bulb);streetLights.register(bulb,z<6?.36:-.36,x<21?-.36:.36)
   obstacle(x,z,.16,.16)
  }
  // Work in courtyard coordinates, including balcony overhangs.
@@ -176,7 +176,7 @@ function createSchoolYard(){
   const prev=parent,oldSeed=seed;seed=417
   parent=scene
   neighbours()
-  for(const [x,z] of [[-4,18.24],[-13,22.64],[-22,18.23],[-30,23.12],[-38,17.32],[-46,23.7],[-54,17.33],[-72,9]])lamp(x,z,z<20.5?-pi/2:pi/2)
+  for(const [x,z] of [[-4,18.24],[-13,22.64],[-22,18.23],[-30,23.12],[-38,17.32],[-46,23.7],[-54,17.33],[-77.25,9]])lamp(x,z,z<20.5?-pi/2:pi/2)
   for(const side of [-1,1]){
    block(-24.35,20.5+side*18.1,13.3,31.6)
    block(-31,20.5+side*17.2,.25,28.9)
@@ -335,9 +335,9 @@ function createSchoolYard(){
    for(let i=0;i<36;i++){const a=i*pi/18;B(-20+2.6*sin(a),.05,5+2.6*cos(a),.48,.014,.08,roof).rotation.y=a}
    for(let i=0;i<5;i++)D(-26+i*2,.026,11+sin(i),.59,.081,.32,0xcdd6f8)
 
-   for(let x of [-3,3]){C(x,1.19,23,.076,2.38,.076,iron);B(x,2.38,23,.58,.24,.48,amber,glow);heat(-33,2.14,20.5-x,18,5.8);halo(-33,2.36,20.5-x,1.45)}
+   for(let x of [-3,3]){C(x,1.19,23,.076,2.38,.076,iron);B(x,2.38,23,.58,.24,.48,amber,glow);streetLights.register(heat(-33,2.14,20.5-x,18,5.8),0,Math.sign(x)*.29);halo(-33,2.36,20.5-x,1.45)}
   })
-  parent=yard;owner=person(12.75,8.68,-2.36,0xa4372c,0x244068,.94)
+  parent=yard;owner=person(12.75,8.68,-2.36,0xa4372c,0x244068,.94,'stand',undefined,true,false,4)
   practicePuck=parent=group(21,.153,6,0,yard)
   C(0,0,0,.181,.115,.181,0x151827);C(0,.058,0,.149,.006,.149,0x303546)
   bake(practicePuck);skaters.push(practicePuck)
@@ -355,7 +355,7 @@ function createSchoolYard(){
   }
   parent=yard;puck=group(3.35,.055,-19.33,0,yard);parent=puck
   C(0,.077,0,.209,.129,.209,0x171721);C(0,.07,0,.21,.018,.21,0x616071)
-  bake(puck);puck.visible=stage==='hidden'
+  bake(puck);puck.visible=false
   label(puck,'С.К.',0,.145,0,.29,.125,'#21212c','#ede4c2').rotation.x=-pi/2
   yard.updateMatrixWorld(true)
   cameraBlocks.push(...zone.cameraBlocks)
@@ -378,7 +378,7 @@ function createSchoolYard(){
    if(pts.getZ(1)===0)for(let j=1;j<pts.count;j++)pts.setZ(j,-.018)
   }
   bake(ball);shell.dispose();patch.dispose()
-  dog=makeDog()
+  dog=makeDog();dog.root.visible=false
   dog.root.position.set(-1.83,.025,34.6)
   dog.root.rotation.y=.48
   // Place the two infill buildings last. No changes to the original skyline or plantings.
@@ -478,17 +478,21 @@ function createSchoolYard(){
   return detour=[X(best),Z(best)]
  }
  function callDog(){
+  if(!walkStory.has('second'))return
   if(stage!=='hidden')return
   modeDog='look';invite=0;way=0;detour=null
  }
+ let noseTime=0
  function updateDog(dt){
   const d=dog.root.position,dist=(x,z)=>Math.hypot(q.x-x,q.z-z)
   const ice=q.x>14&&q.x<28&&q.z>-4&&q.z<16
   const rink=ice||dist(13,7)<4.6
   if(active&&stage==='hidden'&&modeDog==='follow'&&rink)callDog()
   let tx=q.x+1.26*sin(yaw)-.45*cos(yaw),tz=q.z+1.26*cos(yaw)+.45*sin(yaw)
-  const gap=dist(d.x,d.z),sniff=modeDog==='follow'&&sin(t*1.22)>.72&&gap<3.8
-  if(active)yardAudio.dog(gap,sniff,modeDog);if(sniff){tx+=1.42*sin(t*.86);tz+=1.32*cos(t*.86)}
+  const gap=dist(d.x,d.z),search=active&&stage==='hidden'&&dist(3.35,-19.33)<5
+  const close=search&&Math.hypot(d.x-3.35,d.z+19.33)<1.1
+  const sniff=close||(!search&&modeDog==='follow'&&sin(t*1.22)>.72&&gap<3.8)
+  if(active)yardAudio.dog(gap,sniff,modeDog);if(sniff&&!search){tx+=1.42*sin(t*.86);tz+=1.32*cos(t*.86)}
   if(!active){
    modeDog='follow'
    tx=-1.83;tz=34.6
@@ -516,10 +520,27 @@ function createSchoolYard(){
    }
   }
   if(active&&modeDog==='follow'&&!free(tx,tz,.21)){tx=q.x;tz=q.z}
+  if(search){
+   modeDog='follow';wait=close;tx=3.35;tz=-19.33
+   if(!close&&dist(tx,tz)<1.7){
+    const aim=Math.atan2(tx-q.x,tz-q.z)
+    for(const a of [0,1,-1,1.57,-1.57]){
+     const X=tx+.71*sin(aim+a),Z=tz+.71*cos(aim+a)
+     if(free(X,Z,.21)&&dist(X,Z)>.7){tx=X;tz=Z;break}
+    }
+   }
+  }
+  noseTime=close? noseTime+dt:0
+  if(noseTime>.86&&dog.neck.rotation.x>1.25){
+   noseTime=0
+   if(walkStory.puckStep('revealed','Пёс раскопал в снегу за школой шайбу.')){
+    stage='revealed';puck.visible=true;say('Пёс раскопал что-то в снегу!')
+   }
+  }
   if(!wait)[tx,tz]=guide(d,tx,tz)
   let x=tx-d.x,z=tz-d.z,len=Math.hypot(x,z),pace=Math.min(len,dt*(gap>5?7:3.95))
   const ox=d.x,oz=d.z
-  if(!wait&&gap<1.45&&gap>.01&&((q.x-d.x)*x+(q.z-d.z)*z)>0){
+  if(!search&&!wait&&gap<1.45&&gap>.01&&((q.x-d.x)*x+(q.z-d.z)*z)>0){
    const side=(q.x-d.x)*z-(q.z-d.z)*x>=0?1:-1
    x=(d.z-q.z)*side;z=(q.x-d.x)*side;len=gap
   }
@@ -545,10 +566,10 @@ function createSchoolYard(){
     else move(d,0,(z>=0?1:-1)*pace,.2)
    }
   }
-  if(dist(d.x,d.z)<.83){
+  if(dist(d.x,d.z)<(search?.55:.83)){
    const base=Math.atan2(d.x-q.x,d.z-q.z)
    for(const r of [0,.46,-.46,.92,-.92,1.57,-1.57,2.3,-2.3,pi]){
-    const X=q.x+.85*sin(base+r),Z=q.z+.85*cos(base+r)
+    const radius=search?.57:.85,X=q.x+radius*sin(base+r),Z=q.z+radius*cos(base+r)
     if(free(X,Z,.18)){d.x=X;d.z=Z;break}
    }
   }
@@ -575,9 +596,9 @@ function createSchoolYard(){
  function prompt(){
   if(air||angel>=0||packing||flightBall)return ''
   if(Math.hypot(q.x-ball.position.x,q.z-ball.position.z)<1.42)return 'Ударить по мячу'
-  if(stage==='hidden'&&Math.hypot(q.x-3.35,q.z+19.33)<1.74)return 'Поднять шайбу'
+  if(walkStory.has('second')&&stage==='revealed'&&Math.hypot(q.x-3.35,q.z+19.33)<1.74)return 'Поднять шайбу'
   if(resting)return 'Сыграем в хоккей 2×2?'
-  if(Math.hypot(q.x-12.75,q.z-8.68)<2.25)return stage==='found'?'Показать шайбу Серёже':'Заговорить с Серёжей'
+  if(!walkStory.has('final82')&&Math.hypot(q.x-12.75,q.z-8.68)<2.25)return walkStory.has('second')&&stage==='found'?'Вернуть шайбу Серёже':'Заговорить с Серёжей'
   if(Math.abs(q.x)<2.4&&q.z< -2.6&&q.z> -6)return 'Заглянуть в фойе'
   return ''
  }
@@ -591,12 +612,18 @@ function createSchoolYard(){
    if(velocity.length()<.18)velocity.set(-cos(angle),0,sin(angle))
    velocity.setLength(10);velocity.y=2.6;return
   }
-  if(stage==='found'&&what==='Показать шайбу Серёже'){say('Серёжа — Моя! С. К. — Сергей Котов. Подержи пока у себя, ладно?');return}
+  if(what==='Вернуть шайбу Серёже'||what==='Заговорить с Серёжей'){
+   const first=stage==='found'&&walkStory.has('second')
+   if(!first)callDog()
+   const finish=()=>{if(first&&walkStory.puckStep('returned','Вернул шайбу Серёже Котову. На ПК-03 в «Базе» открыть D → GAMES → Dave и на заставке набрать ROOM13.'))stage='returned';return !first||stage==='returned'}
+   expire=0
+   walkStory.talk(first?[["Ты","Серёг, это твоя?"],["Серёжа","О, моя! А я думал, потерял насовсем. Спасибо! Хочешь кое-что по секрету узнать?"],["Серёжа","В компьютерном клубе «База» садись за третий комп. Запоминай: диск D, папка GAMES, игра Dave. На заставке набери ROOM13. Я пробовал, но дальше первой комнаты не прошёл."],["Серёжа","Ну что, погоняем шайбу?"]]:[["Серёжа","О, привет! В хоккей с нами будешь?"]],finish,'В другой раз',['Играть в хоккей',()=>{if(finish())hockey.open()}])
+   return
+  }
   if(what==='Заглянуть в фойе'){say('На двери записка: «Каникулы». В гардеробе кто-то оставил шарф.');return}
-  if(what==='Заговорить с Серёжей'){callDog();say(stage==='returned'?'Серёжа — Теперь эту шайбу из виду не выпущу!':'— Привет! Я Сергей Котов. Можно просто Серёга.');return}
-  if(stage!=='hidden'||!save.set('school.puck.v1','found')){say('Не удалось сохранить. Попробуй ещё раз.');return}
+  if(what!=='Поднять шайбу'||stage!=='revealed'||!walkStory.puckStep('found','Поднял шайбу с инициалами «С. К.».')){say('Не удалось сохранить. Попробуй ещё раз.');return}
   stage='found';puck.visible=false;modeDog='follow'
-  say('На шайбе нацарапано «С. К.». Сергей Котов?')
+  walkStory.talk([["Ты","Ого, шайба! С. К. — Серёгина, что ли?"]])
  }
  function info(){
   const a=prompt()
@@ -612,12 +639,15 @@ function createSchoolYard(){
   }else if(active&&p.x>=-17.7){
    active=false;world.enter('courtyard');modeDog='follow'
   }
+  owner.root.visible=!walkStory.has('final82');dog.root.visible=owner.root.visible&&walkStory.has('second')
+  puck.visible=dog.root.visible&&stage==='revealed'
   if(!active){
-   if(Math.hypot(dog.root.position.x+1.83,dog.root.position.z-34.6)>.39||dog.gait>.005)updateDog(dt)
+   if(dog.root.visible&&(Math.hypot(dog.root.position.x+1.83,dog.root.position.z-34.6)>.39||dog.gait>.005))updateDog(dt)
    return
   }
-  updateDog(dt)
+  if(dog.root.visible)updateDog(dt)
   owner.body.rotation.y=sin(t*1.5)*.13
+  owner.gaze.rotation.y=.38*sin(t*.9);owner.gaze.rotation.x=.09*sin(t*2);owner.arms[0].rotation.x=-.24-.62*Math.max(0,sin(t*1.33))**4
   if(velocity.lengthSq()>.001){
    const b=ball.position
    velocity.y-=12*dt;b.addScaledVector(velocity,dt)
@@ -633,8 +663,8 @@ function createSchoolYard(){
   active=false;resting=declined=false;expire=0;modeDog='follow';detour=null
   dog.root.position.set(-1.83,.025,34.6)
   if(clean){
-   stage='hidden';puck.visible=true;ball.position.set(-18,.29,6);velocity.set(0,0,0);glide=0
+   stage='hidden';noseTime=0;dog.root.visible=puck.visible=false;ball.position.set(-18,.29,6);velocity.set(0,0,0);glide=0
   }
  }
- return {returnHome,get active(){return active},act,frame,build,info,snow,resumeSkating,yard,skaters,get dogRoot(){return dog.root}}
+ return {makeDog,gather82(v){owner.root.visible=!v;dog.root.visible=!v&&walkStory.has("second")},get hasPuck(){return stage==='found'},get outsideKids(){return [owner,...riders]},returnHome,get active(){return active},act,frame,build,info,snow,resumeSkating,yard,skaters,get dogRoot(){return dog.root}}
 }

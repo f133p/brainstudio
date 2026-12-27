@@ -1,5 +1,6 @@
 'use strict'
 function createYardHockey(school){
+ const iceCenter=school.yard.localToWorld(new T.Vector3(21,0,6))
  const rink=school.yard,view=new T.OrthographicCamera(-12,12,12,-12,.1,90)
  view.position.set(21,22,23);view.rotation.x=-Math.atan2(22,17);rink.add(view)
  const panel=document.createElement('div')
@@ -109,7 +110,8 @@ function createYardHockey(school){
  function goal(side){
   score[side]++;sound(true)
   if(score[side]===3){
-   state='done';tally();message(side?'Ребята выиграли':'Победа!',score.join(' : '))
+   const fresh=walkStory.has('grans')&&!prizes[2];if(fresh)saveToy(2,1)
+   state='done';tally();message(side?'Ребята выиграли':'Победа!',score.join(' : ')+(fresh?' · Получен ёлочный конёк!':''))
    el('back').hidden=true;el('legend').hidden=true
    button('Сыграть ещё раз',()=>start(team),'#285aba')
    button('Вернуться во двор',leave)
@@ -125,8 +127,8 @@ function createYardHockey(school){
    const ours=holder>=0&&(holder>>1)===side
    let dx,dz
    if(!i){
-    dx=held('KeyD','ArrowRight')-held('KeyA','ArrowLeft')
-    dz=held('KeyS','ArrowDown')-held('KeyW','ArrowUp')
+    dx=held('KeyD','ArrowRight')-held('KeyA','ArrowLeft')+joy[0]
+    dz=held('KeyS','ArrowDown')-held('KeyW','ArrowUp')+joy[1]
    }else{
     let tx,tz
     if(holder===i){
@@ -207,6 +209,8 @@ function createYardHockey(school){
   const ratio=innerWidth/innerHeight,h=Math.max(11.3,8.4/ratio)
   view.left=-h*ratio;view.right=h*ratio;view.top=h;view.bottom=-h;view.updateProjectionMatrix()
   dome.position.set(-50,26,-.5)
+  trackMoon(iceCenter)
+  streetLights.follow(players[0].kid.root,1/60)
   renderer.render(scene,view)
  }
  return {leave,open,key,frame,get active(){return !!state}}

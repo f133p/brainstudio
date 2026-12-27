@@ -1,5 +1,5 @@
 #mainMenu[hidden],#menuDetails[hidden]{display:none!important}
-body.main-menu-open>:not(canvas):not(#mainMenu):not(#dvorDiagnostics){display:none!important}
+body.main-menu-open>:not(canvas):not(#mainMenu):not(#dvorDiagnostics):not(#bootScreen){display:none!important}
 #mainMenu{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:flex-start;padding:clamp(24px,7vw,100px);box-sizing:border-box;background:linear-gradient(90deg,#111a31f0 0%,#111a31bb 34%,#111a3100 82%);overflow:auto;touch-action:pan-y}
 #mainMenu .menu-card{width:min(390px,100%);max-height:100%}
 #mainMenu .menu-date{color:#ffd797;letter-spacing:.19em;font-size:12px;font-weight:750}

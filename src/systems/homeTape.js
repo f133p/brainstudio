@@ -29,7 +29,7 @@ const homeTape=(()=>{
  buttons[0].onclick=()=>{eject();television()}
  buttons[1].onclick=eject
  window.addEventListener('keydown',e=>{
-  if(!dlg.open)return
+  if(!dlg.open||paused||e.code==="KeyM"||e.target.closest?.("#global78"))return
   e.stopImmediatePropagation()
   if(e.code==='Escape'){e.preventDefault();eject()}
  },true)
@@ -45,5 +45,5 @@ const homeTape=(()=>{
   timeout=setTimeout(()=>{note.textContent='Если плеер не загрузился, проверь соединение или открой официальный источник.'},20000)
   dlg.showModal();slot.replaceChildren(player);buttons[1].focus()
  }
- return {owns,insert,get active(){return dlg.open}}
+ return {eject,owns,insert,get active(){return dlg.open}}
 })()

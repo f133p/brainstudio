@@ -8,7 +8,16 @@ function setupPauseMenu(){
   err.hidden=true
   $(show?'cancelNew':'resumePlay').focus()
  }
+ // Keep the original HUD in its normal layout. Block only world input.
+ for(const type of ['pointerdown','click','touchstart','wheel'])window.addEventListener(type,e=>{
+  if(paused||!(walkStory.talking||$('album11')?.open||rental.mars.active))return
+  if(rental.mars.active&&!walkStory.talking&&e.target.tagName==='CANVAS')return
+  if(!e.target.closest?.('#walkTalk,#volume12,#pauseToggle,#album11,#signal78'))e.stopImmediatePropagation()
+ },true)
+ window.pcMix78=()=>paused||muted?0:levels[0]/100
  function freeze(value){
+  if(walkStory.talking)window.speechSynthesis?.[value?'pause':'resume']()
+  rental.club.attic?.reset()
   paused=value
   clearControls()
   if(net&&mode==='play')transmit({type:'pause',value})
@@ -29,6 +38,7 @@ function setupPauseMenu(){
  function resume(){
   panel.close();freeze(false)
   if(playerFrame)playerFrame.focus()
+  const pc=document.querySelector('iframe[src*="desktop/index"]');if(pc)(pc.contentDocument.querySelector('iframe')||pc).focus()
  }
  function error(){
   err.hidden=false;err.textContent='Не удалось записать прогресс. Проверь доступ к хранилищу браузера.'
@@ -37,7 +47,10 @@ function setupPauseMenu(){
   if(clean?!save.resetProgress():!save.set('started.v1','1')){error();return}
   panel.close()
   freeze(false)
-  rental.reset();returnToTitle(clean)
+  if(!clean)walkStory.checkpoint(true)
+  $('walkTalk').close()
+  if(homeTape.active)homeTape.eject()
+  rental.club.closeSession();rental.reset();returnToTitle(clean)
   if(clean)beginWalk()
  }
  $('pauseToggle').onclick=open
@@ -48,8 +61,8 @@ function setupPauseMenu(){
  $('toTitle').onclick=()=>finish(false)
  panel.oncancel=e=>{e.preventDefault();if(!$('pauseConfirm').hidden)confirmReset(false);else resume()}
  window.addEventListener('keydown',e=>{
-  if(menuOpen)return
-  if(e.code==='KeyP'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.target.tagName!=='INPUT'){
+  if(menuOpen||rental.club.active)return
+  if(e.code==='KeyM'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.target.type!=='text'){
    e.preventDefault();e.stopImmediatePropagation()
    if(!e.repeat){if(paused)resume();else open()}
   }else if(paused)e.stopImmediatePropagation()

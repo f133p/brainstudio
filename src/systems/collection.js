@@ -7,8 +7,11 @@ const {goods,owned,counts,save}=bag,photos=albumPhotos
  ['Kinder','Peppy Pingos',[1,2,3,4,5,6,7,8,9,10],["Snowboard Siggi","Knut Kohldampf","Willi Wagemut","Ralf Rotznase","Pinguita","Eddy Eigentor","Charly Schnappschuss","Kalle Kaltzunge","Ole Ohrwurm","Tommy Tollpatsch"]]]
  const dlg=document.createElement('dialog'),toggle=document.createElement('button')
  dlg.id='album11';dlg.setAttribute('aria-label','Карманы и коллекции')
- toggle.id='bag11';toggle.textContent='I · Карманы';toggle.setAttribute('aria-keyshortcuts','I')
- document.body.append(toggle,dlg)
+ const cash=document.createElement('output');cash.id='wallet74';document.body.append(cash);toggle.id='bag11';toggle.textContent='I · Карманы';toggle.setAttribute('aria-keyshortcuts','I')
+ const journalButton=document.createElement('button')
+ journalButton.id='journal11';journalButton.textContent='Журнал';journalButton.type='button';journalButton.hidden=true
+ document.body.append(toggle,dlg,journalButton)
+ journalButton.onclick=()=>{if(can())show('journal')}
  let videoKey,fromBag,reply=-1;let view='bag',series=0,card=0,fresh=false,warning=''
  const name=i=>goods[i+3][0],unopened=i=>owned[name(i)]||0
  const code=(s,i)=>s+'-'+sets[s][2][i],qty=(s,i)=>counts[code(s,i)]||0
@@ -24,15 +27,18 @@ const {goods,owned,counts,save}=bag,photos=albumPhotos
  function close(){dlg.close();clearControls();toggle.blur();warning='';bag.close()}
  function show(v){
  view=v
- if(!dlg.open){clearControls();dlg.showModal()}
+ if(!dlg.open){clearControls();if(v==='video')dlg.show();else dlg.showModal()}
  render()
  }
  function openPack(){
  if(series>2||!unopened(series)||!['bag','offer'].includes(view))return
- card=Math.floor(Math.random()*sets[series][2].length)
+ const old={...bag.turbo}
+ card=series===0&&old.slot===1?0:Math.floor(Math.random()*sets[series][2].length)
  const id=code(series,card),n=qty(series,card)
+ if(series===0&&old.slot)bag.turbo.slot--
+ if(id==='0-51')bag.turbo.found=true
  owned[name(series)]--;counts[id]=n+1;bag.serial++
- if(!save()){owned[name(series)]++;counts[id]=n;bag.serial--;warning='Не удалось сохранить. Упаковка осталась в кармане.';render();return}
+ if(!save()){Object.assign(bag.turbo,old);owned[name(series)]++;counts[id]=n;bag.serial--;warning='Не удалось сохранить. Упаковка осталась в кармане.';render();return}
  fresh=!n;warning=''
  if(audio){tone(660,720,.15,.045);tone(990,1100,.23,.04,.1)}
  show('reveal')
@@ -40,17 +46,20 @@ const {goods,owned,counts,save}=bag,photos=albumPhotos
  function render(){
  const [title,sub,numbers,names]=sets[series]
  let head='',content='',foot=''
- if(view==='pet'){
+ if(view==='journal'){
+ head='31 декабря'
+ content=walkStory.journal()
+ }else if(view==='pet'){
  head='Тамагочи'
  content=pocketPet.panel(pickButton)
  foot=pickButton('bag','‹ Карманы')
  }else if(view==='bag'){
  head='Карманы'
- let rows='<div class="row11"><span>Тамагочи · брелок</span>'+pickButton('pet','Открыть','sun11')+'</div>'+rental.films.map(([title,id],i)=>rental.owned().includes(id)?'<div class="row11"><span>VHS · '+title+'</span>'+pickButton('tape'+i,'Открыть')+'</div>':'').join('')
+ let rows=walkStory.item()+(walkStory.has('flash81')?'<div class="row11">Карманный фонарик с батарейками<b>× 1</b></div>':'')+(walkStory.has('star81')&&!walkStory.has('final82')?'<div class="row11">Звезда для ёлки<b>× 1</b></div>':'')+(walkStory.has('bulb79')&&!walkStory.has('given80')?'<div class="row11"><span>Лампочка для гирлянды</span><b>× 1</b></div>':'')+(walkStory.petHeld()?'<div class="row11"><span>Тамагочи</span>'+pickButton('pet','Открыть','sun11')+'</div>':'')+(walkStory.hasMedkit()?'<div class="row11"><span>Аптечка</span><b>× 1</b></div>':'')+(school.hasPuck?'<div class="row11">Шайба · С. К.</div>':'')+rental.films.map(([title,id],i)=>rental.owned().includes(id)?'<div class="row11"><span>VHS · '+title+'</span>'+pickButton('tape'+i,'Открыть')+'</div>':'').join('')
  for(let i=0;i<6;i++)if(unopened(i)){
  rows+='<div class="row11">'+mark(i)+'<span>'+name(i)+' <small>× '+unopened(i)+'</small></span>'+(i<3?pickButton('open'+i,'Открыть','sun11'):'<small>В запасе</small>')+'</div>'
  }
- for(let i=0;i<3;i++){const item=goods[i][0];if(owned[item])rows+='<div class="row11"><span>'+item+' × '+owned[item]+'</span><small>В запасе</small></div>'}
+ for(const i of [0,1,2,9]){const item=goods[i][0];if(owned[item])rows+='<div class="row11"><span>'+item+' × '+owned[item]+'</span><small>В запасе</small></div>'}
  content='<div class="money11">Карманные деньги <b>'+bag.wallet+' ₽</b></div>'+(rows||'<p class="empty11">Пока пусто. Загляни в «Продукты».</p>')
  foot=pickButton('gallery','Коллекции　'+sets.reduce((sum,_,s)=>sum+found(s),0)+' / 24','wide11')
  }else if(view==='offer'){
@@ -83,22 +92,24 @@ const {goods,owned,counts,save}=bag,photos=albumPhotos
    const [title,id,cover]=rental.films[videoKey]
    head='VHS · '+title
    content=cover?'<div style="text-align:center"><img style="width:auto;height:48vh;max-width:90%;object-fit:contain" src="assets/covers/'+id+'.png" alt="'+title+'"></div>':'<p class="vhsSpine">'+title+'</p><small>Только корешок</small>'
-   if(!fromBag)content+='<p>'+tariff()+'</p>'
-   foot=fromBag?pickButton('bag','‹ Карманы'):pickButton('shelf','К полке')+(rental.owned().includes(id)?'<small>Уже в карманах</small>':pickButton('choose','Выбрать коробку','sun11'))
+   if(!fromBag&&videoKey===1)content+='<p>Проверить запись у продавца · бесплатно</p>';else if(!fromBag)content+='<p>'+tariff()+'</p>'
+   foot=fromBag?pickButton('bag','‹ Карманы'):pickButton('shelf','К полке')+(videoKey!==1&&rental.owned().includes(id)?'<small>Уже в карманах</small>':pickButton('choose','Выбрать коробку','sun11'))
   }else{
    const lines=rental.lines[videoKey]
    head=videoKey==='seller'?'Продавец':'У стеллажа'
    content='<p>'+(reply<0?'Что спросить?':'— '+lines[reply])+'</p>'
-   foot=pickButton('line1',lines[0])+pickButton('line3',lines[2])+pickButton('close','Пока!')
+   foot=(videoKey==='seller'&&walkStory.petHeld()?pickButton('askPet','Спросить про тамагочи','sun11'):'')+pickButton('line1',lines[0])+pickButton('line3',lines[2])+pickButton('close','Пока!')
   }
  }
- dlg.dataset.view=view
- dlg.innerHTML='<header><h2>'+head+'</h2>'+pickButton('close','×','close11','aria-label="Закрыть"')+'</header><section>'+content+'</section>'+(warning?'<p>'+warning+'</p>':'')+'<footer>'+foot+'</footer>'
+ dlg.dataset.seller=String(view==='video'&&videoKey==='seller');dlg.dataset.view=view
+ dlg.innerHTML='<header><h2>'+head+'</h2>'+pickButton('close','×','close11','aria-label="Закрыть"')+'</header><section>'+content+'</section>'+(warning?'<p>'+warning+'</p>':'')+(foot?'<footer>'+foot+'</footer>':'')
  dlg.scrollTop=0
  }
  function video(key,bagMode){videoKey=key;fromBag=bagMode;reply=-1;show('video')}
  function run(a){
- if(a==='pet')return show('pet')
+ if(a==='journal')return show('journal')
+ if(a==='askPet'){close();walkStory.askPet();return}
+ if(a==='pet'&&walkStory.petHeld())return show('pet')
  if(view==='pet'&&(a==='speed'||a.startsWith('care')))return pocketPet.care(a)
  if(a==='shelf')return close()
  if(a==='rent'&&view==='checkout'){
@@ -135,9 +146,9 @@ const {goods,owned,counts,save}=bag,photos=albumPhotos
  e.preventDefault();if(e.repeat)return true
  if(view==='pet'&&['KeyA','KeyB','KeyC'].includes(k)){run('care'+['KeyA','KeyB','KeyC'].indexOf(k));return true}
  if(view==='video'&&typeof videoKey==='number'&&!fromBag&&k==='Escape'){close();return true}
- if(view==='video'&&typeof videoKey==='number'&&!fromBag&&k==='KeyE'&&!rental.owned().includes(rental.films[videoKey][1])){run('choose');return true}
+ if(view==='video'&&typeof videoKey==='number'&&!fromBag&&k==='KeyE'&&(videoKey===1||!rental.owned().includes(rental.films[videoKey][1]))){run('choose');return true}
  if(k==='KeyI')close()
- else if(k==='Escape'){if(view==='detail')show('grid');else if(view==='grid')show('bag');else close()}
+ else if(k==='Escape'){if(view==='journal')close();else if(view==='detail')show('grid');else if(view==='grid')show('bag');else close()}
  else if(k==='KeyE'||k==='Enter'){if(view==='offer')openPack();else if(view==='reveal')close()}
  else if(['ArrowLeft','KeyA','ArrowRight','KeyD'].includes(k)){
  let d=['KeyA','ArrowLeft'].includes(k)?-1:1
@@ -146,5 +157,5 @@ const {goods,owned,counts,save}=bag,photos=albumPhotos
  }
  return true
  }
- return {close,input,video,checkout(i){videoKey=i;warning='';show('checkout')},offer(i){series=i;show('offer')},get active(){return dlg.open}}
+ return {close,input,video,journalButton,checkout(i){videoKey=i;warning='';show('checkout')},offer(i){series=i;show('offer')},get active(){return dlg.open}}
 }

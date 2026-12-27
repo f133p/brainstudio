@@ -10,7 +10,7 @@ const yardAudio=(()=>{
    .then(b=>voices['local'+i]=b).catch(()=>{})
  }
  function chat(key,d,r,rate,count=2){
-  if(!ready()||d>r||speaker)return
+  if(!ready()||walkStory.talking||d>r||speaker)return
   const now=audio.currentTime
   if(pending&&pending.key!==key)return
   if(now<next||(!pending&&now<(cooldown[key]||0)))return
@@ -20,7 +20,7 @@ const yardAudio=(()=>{
   if(!voices[id]||(!reply&&!voices['local'+(i+1)]))return
   rate*=reply?1.048:.97
   speak(id,.82*(1-.78*(d/r)**2),rate)
-  current={source:speaker,market:shop.active}
+  current={i,source:speaker,market:shop.active}
   next=now+voices[id].duration/rate+(reply?5:.49)
   if(reply)pending=null
   else{
@@ -29,9 +29,13 @@ const yardAudio=(()=>{
    cooldown[key]=now+31+Math.random()*12
   }
  }
+ function pauseChat(){
+  if(current?.source===speaker&&speaker)speaker.stop()
+  current=pending=null
+ }
  function tick(){
   if(!audio)return
-  const blocked=menuOpen||indoors||mode||hockey.active||miniGames.active||shop.collection.active
+  const blocked=walkStory.talking||menuOpen||indoors||(!shop.active&&(rental.inside()||rental.club.inside()))||mode||hockey.active||miniGames.active||shop.collection.active
   if(blocked||current&&current.market!==shop.active){
    if(current&&current.source===speaker&&speaker)speaker.stop()
    current=pending=null
@@ -46,6 +50,7 @@ const yardAudio=(()=>{
   s.connect(f).connect(g).connect(master);s.start(time,Math.random()*.35);s.stop(time+len)
  }
  function dog(d,sniff,state){
+  if(!outsideMix)return
   if(!ready()||d>=11)return
   const now=audio.currentTime,v=1-d/11
   if(state==='look'||state==='lead'){
@@ -67,6 +72,7 @@ const yardAudio=(()=>{
   }
  }
  function rink(q,riders,stop){
+  if(!outsideMix)return
   if(!ready())return
   const d=Math.hypot(q.x-12.75,q.z-8.68)
   const near=Math.min(...riders.map(({root:{position:a}})=>Math.hypot(q.x-a.x,q.z-a.z)))
@@ -77,11 +83,11 @@ const yardAudio=(()=>{
    hiss(3400,.47,.069*(1-near/9),0,.76)
   }
  }
- return {load,tick,dog,rink,get busy(){return !!pending},
+ return {get talking(){return speaker&&current?.source===speaker?current.i:-1},load,tick,pauseChat,dog,rink,get busy(){return !!pending},
   street(){
    chat(0,distance(-6.9,-11.2),6,.96)
    chat(4,distance(0,-1.6),6,1.21)
-   chat(8,distance(11,-11),6,.95)
+   if(!walkStory.has("given80"))chat(8,distance(11,-11),6,.95)
   },
   shop(){chat(12,distance(-2,-.67),5,1)},
   board(){

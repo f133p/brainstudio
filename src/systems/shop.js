@@ -77,7 +77,7 @@ function wrapper(i){
    for(let j=0;j<6;j++)rect('#b74a36',x-236,216+11*j,70-j%3*8,4)
   }
  }else{
-  const [w,h,d,bg]=[[.287,.096,.066,'#1534a0'],[.287,.098,.073,R],[.198,.272,.027,'#ff9628'],[.208,.182,.087,Y],[.208,.18,.087,'#2248ae'],null,[.287,.116,.074,'#bceaef'],[.269,.215,.023,'#95bc21'],[.163,.288,.046,'#123659']][i]
+  const [w,h,d,bg]=[[.287,.096,.066,'#1534a0'],[.287,.098,.073,R],[.198,.272,.027,'#ff9628'],[.208,.182,.087,Y],[.208,.18,.087,'#2248ae'],null,[.287,.116,.074,'#bceaef'],[.269,.215,.023,'#95bc21'],[.163,.288,.046,'#123659'],[.203,.155,.084,'#2a6ec0']][i]
   geo=new T.BoxGeometry(w,h,d);geo.translate(0,h/2,0)
   rect(bg,0,0,512,512)
   switch(i){
@@ -87,6 +87,7 @@ function wrapper(i){
    case 3:for(let j=0;j<24;j++)rect((j+Math.floor(j/6))%2?K:W,326+j%6*24,25+24*Math.floor(j/6),24,24)
     type('kent',123,115,79,'#177141',172);type('Turbo',252,332,224,R,452,K);type('SUPER BUBBLE GUM',256,423,42,K,436);break
    case 4:type('♥ ♥',256,222,157,'#ff4665',340,W);type('Love is…',256,394,128,Y,442);break
+   case 9:rect(W,0,110,512,268);type('BOOMER',256,290,123,R,453,Y);break
    case 6:rect('#badb52',0,245,512,267);type('KOUKOU',255,221,188,Y,415,K);type('ROUKOU',255,422,188,Y,415,K);break
    case 7:type('EUROPA 96',256,137,96,R,453,W);disc(325,292,100,W);disc(325,292,42,K);rect(Y,15,405,247,82);type('PANINI',139,469,56,R,223);break
   }
@@ -106,14 +107,24 @@ function wrapper(i){
  ['Kinder Surprise',8,0xe44024,'Игрушка в капсуле'],
  ['Koukou Roukou',3,0x9c4135,'Вафля с наклейкой'],
  ['Наклейки',3,0x428269,'Пакетик наклеек'],
- ['Кэпсы',4,0x653e91,'Chupa Caps и Mortal Kombat']]
- goods.forEach((product,i)=>{product[1]=i<6?1:0})
+ ['Кэпсы',4,0x653e91,'Chupa Caps и Mortal Kombat'],['Boomer',2,0x2a6ec0,'Жевательная резинка']]
+ goods.forEach((product,i)=>{product[1]=[7,7,1,1,1,1,0,0,0,2][i]})
  const paint=[0xbb4833,0xecac42,0x8b4333,0x426f70,0xf4dca5,0x6897af]
 
  world.register('shop',{scene:hall,bounds:{minX:-3.57,maxX:4.37,minZ:-.22,maxZ:3.48}})
  const data=storage.importJSON('shop.v1','dvor.shop.test1')
+ let turbo=data?.turbo||{slot:0,gift:false,found:false}
+ const ferrari=()=>counts['0-51']>0
+ function needsCard(){return !turbo.found&&!ferrari()&&!walkStory.has('flash81')&&!turbo.slot}
+ function giftAvailable(){return wallet===0&&walkStory.has('asked81')&&!turbo.gift&&needsCard()}
+ function trade81(patch,accept){
+  if(!ferrari())return false
+  counts['0-51']--;turbo.found=true
+  if(!save(patch)){counts['0-51']++;return false}
+  accept();return true
+ }
  let counts=data?.counts||{},serial=data?.serial||0
- let built=false,state='',idx=3,wallet=Number.isInteger(data?.wallet)?data.wallet:1000,owned=data?.owned||{},last='',notice='',expiry=0,hand,clerk,previous,elapsed=0
+ let built=false,state='',idx=3,wallet=Number.isInteger(data?.wallet)?data.wallet:0,owned=data?.owned||{},last='',notice='',expiry=0,hand,clerk,previous,elapsed=0
  let yardNoteTaken=data?.yardNoteTaken===true
  function takeYardNote(){
   if(yardNoteTaken)return false
@@ -133,7 +144,7 @@ function wrapper(i){
   tapes.pop();wallet+=price
   return 'Не удалось сохранить. Деньги остались у тебя.'
  }
- function save(){return storage.set('shop.v1',JSON.stringify({version:1,tapes,wallet,owned,counts,serial,rubleTest:true,yardNoteTaken}))}
+ function save(extra={}){ return storage.write({...extra,'shop.v1':JSON.stringify({version:1,turbo,tapes,wallet,owned,counts,serial,rubleTest:true,yardNoteTaken})})}
  function sodaPoster(){
  const c=document.createElement('canvas');c.width=900;c.height=740
  const q=c.getContext('2d')
@@ -264,8 +275,8 @@ function* buildWindow(){
  B(2.15,1.079,-.81,3.52,.065,1.42,cream)
  const glass=new T.Mesh(new T.PlaneGeometry(3.5,.71),new T.MeshBasicMaterial({color:0xa0ddff,transparent:true,opacity:.17,depthWrite:false}));glass.position.set(2.15,.65,-.099);hall.add(glass)
  B(3.49,1.275,-1,.63,.29,.52,0xd5bb9a);B(3.49,1.495,-1.09,.53,.18,.21,cream);B(3.49,1.49,-.974,.45,.1,.02,ink)
- for(let i=0;i<9;i++){
- let [name,price,color]=goods[i],x=.65+i*.304
+ for(let i=0;i<goods.length;i++){
+ let [name,price,color]=goods[i],x=i===9?.346:.65+i*.304
  let g=group(x,1.115,-.365,0,hall);items.push(g)
  yield;g.add(wrapper(i))
  if(i!==8)for(let j=0;j<3;j++)B(x,1.169+j*.054,-.61,.255,.048,.18,color)
@@ -322,26 +333,28 @@ function* buildWindow(){
  if(i===1){for(let j=0;j<11;j++)B(-2.94+j*.146,.48,z+.2,.092,.63,.19,cream)}
  bake(w,false);yield
  }
- parent=hall;clerk=person(-.36,-1.98,0,0x69579b,0xf9ebdc,1.29,'stand')
+ parent=hall;clerk=person(-.36,-1.98,0,0x69579b,0xf9ebdc,1.29,'stand',undefined,true,false,'nina')
  clerk.root.position.y=.185
  parent=group(0,0,0,0,clerk.body)
  for(let s of [-1,1]){
- D(.226*s,1.173,.021,.08,.142,.18,0x633932)
- D(.168*s,1.283,.158,.127,.063,.089,0x633932)
  B(.108*s,.93,.24,.185,.142,.043,0xfff6eb).rotation.z=s*.5
- rod(0,1.077,.23,.047*s,1.09,.223,.008,0x97352f)
+
  }
  for(let i=0;i<3;i++)D(0,.67+.08*i,.26,.014,.014,.014,cream)
  bake(parent,false)
  clerk.arms.forEach(a=>a.rotation.x=-1.31)
  parent=hall;people.push(neighbours(-3.12,.51,-1.24,0x582e35,0xbf7055,true,0,true))
- parent=hall;people.push(person(3.08,1.72,1.94,0x92483a,0x224684,.95))
- parent=hall;people.push(person(4.14,1.31,-1.2,0x23766d,0xefd593,.93))
+ parent=hall;people.push(person(3.08,1.72,1.94,0x92483a,0x224684,.95,'stand',undefined,true,false,1))
+ parent=hall;people.push(person(4.14,1.31,-1.2,0x23766d,0xefd593,.93,'stand',undefined,true,false,2))
  hand=group(-.13,1.169,-.78,0,hall)
  for(const g of items)hand.add(g.children[0].clone())
+ bags=[checkoutBag(0),checkoutBag(1)];hand.add(...bags);peasCan=new T.Group();hand.add(peasCan);parent=peasCan
+ C(0,0,0,.082,.145,.082,0x669b48);C(0,.075,0,.084,.018,.084,0xd1cfc3);C(0,-.075,0,.084,.017,.084,0xb2b9ba)
+ B(0,.008,.078,.128,.066,.012,0xd8dfad);for(let i=-1;i<=1;i++)D(i*.031,.012,.087,.012,.012,.009,0x54873f)
+ bake(peasCan,false);peasCan.visible=false
  parent=scene;built=true
 }
-let shoulder
+let shoulder,peasCan,peasScan=false
 let portal
 const doorway=new T.PerspectiveCamera()
 function* prepareWindow(){
@@ -453,14 +466,14 @@ const station=(()=>{
    if(!sound.getAttribute('src')||sound.error)start()
    else if(sound.paused)sound.play().catch(()=>{})
   }
-  const target=Math.max(near*.21,rink*.43)*levels[0]*levels[1]/10000
+  const target=Math.max(near*.21,rink*.43)*levels[1]/100
   const volume=sound.volume+(target-sound.volume)*(1-Math.exp(-dt*7))
   sound.volume=muted||!walking||volume<.0001&&target===0?0:volume
  },
  play(){yardStream=false;clearTimeout(retry);inside=true;silent=muted;start()},stop(){stop();fade()},update(){
  if(muted!==silent){silent=muted;if(muted){sound.pause();sound.volume=0}else start()}
  if(!muted){
- const volume=levels[0]*levels[1]/10000/(1+.32*(indoors?Math.hypot(p.x+.395,p.z+2.58):Math.hypot(p.x-4.48,p.z+2.98)))
+ const volume=levels[1]/100/(1+.32*(indoors?Math.hypot(p.x+.395,p.z+2.58):Math.hypot(p.x-4.48,p.z+2.98)))
  sound.volume+=(volume-sound.volume)*.06
  }
  }}
@@ -472,41 +485,67 @@ function enter(){world.enter('shop');
  if(audio){for(let b of [radio,garage]){b.gain.cancelScheduledValues(audio.currentTime);b.gain.value=0}tone(905,905,.38,.06);tone(1220,1220,.32,.05,.11)}
  previous=[yaw,pitch,offset]
  document.body.classList.add('shopping')
- hall.add(hero.root);p.set(0,0,1.94);hero.root.rotation.y=pi;hero.root.children[1].position.y=.041
- shoulder=hero.root.clone();hall.add(shoulder);shoulder.children[1].visible=false
- travel=0;scanTime=0;yaw=0;pitch=.19;offset=0;state='walk';station.play();expiry=0;idx=3;last='';elapsed=0
+ hall.add(hero.root);p.set(0,0,1.94);hero.root.rotation.y=pi
+ shoulder=hero.root.clone();hall.add(shoulder)
+ travel=0;scanTime=0;yaw=0;pitch=.19;offset=0;state='walk';peasScan=false;station.play();expiry=0;idx=3;last='';elapsed=0
  $('hint').style.display='none'
 }
-function leave(){world.enter('courtyard');station.stop();
+function leave(){pending=null;qty=1;basket={};world.enter('courtyard');station.stop();
  shoulder.removeFromParent()
  clearControls();scene.add(hero.root);hero.root.visible=true;p.set(3,0,20.18);hero.root.rotation.y=angle=pi
  yaw=0;pitch=.19;offset=previous[2];arm=1.92;state='';document.body.classList.remove('shopping','inspecting')
- $('hint').replaceChildren();$('hint').style.display='none';until=0;focus=null;camera(1);crunch()
+ $('hint').replaceChildren();$('hint').style.display='none';until=0;focus=null;camera(1);crunch();if(!menuOpen)night81.exitShop()
 }
 function zone(){
  if(p.z>3.04&&Math.abs(p.x)<1.26)return 'Выйти во двор'
  const n=nearby()
+ if(n===0&&walkStory.needsPeas())return 'Тётя Нина · Купить горошек'
  if(n>=0)return 'Поговорить · '+talks[n][0]
  if(p.z<1.49&&p.x>-.46&&p.x<3.98)return 'Рассмотреть витрину'
  return ''
 }
+let bags,bagIndex=0,qty=1,basket={},pending=null
+const total=o=>Object.keys(o).reduce((v,i)=>v+goods[i][1]*o[i],0)
 function switchTo(s){
+ if(s==='walk'){basket={};qty=1;pending=null}
  state=s;last='';clearControls();document.body.classList.toggle('inspecting',s!=='walk')
 }
 function reply(s){notice=s;expiry=t+3.1;switchTo(state==='pay'?'look':'walk')}
 let scanTime=0,travel=0
+function startStockPurchase(all=false){
+ const order=all?basket:{[idx]:qty}
+ if(!all&&idx===3&&giftAvailable()){
+  owned.Turbo=(owned.Turbo||0)+1;turbo.slot=owned.Turbo;turbo.gift=true
+  if(!save()){owned.Turbo--;turbo.slot=0;turbo.gift=false;reply('Не удалось сохранить.');return}
+  reply('Карманы · I → Открыть Turbo')
+  walkStory.talk([['Тётя Нина','Денег не осталось? Ладно, держи. С Новым годом!']])
+  return
+ }
+ if(!total(order)||total(order)>wallet)return
+ pending={...order};bagIndex=Math.random()<.5?0:1
+ scanTime=0;switchTo('scan')
+}
 function settle(){
  if(state!=='scan')return
- const [name,price]=goods[idx]
+ if(peasScan){
+  peasScan=false
+  const bought=walkStory.receivePeas();if(bought)walkStory.thanks()
+  reply(bought?'Горошек в карманах · Из маминых денег списано '+walkStory.peasPrice+' ₽ · Остаток '+walkStory.momBalance()+' ₽':'Покупка не сохранена. Мамины деньги на месте.')
+  return
+ }
+ const sum=total(pending),old={...owned}
  switchTo('pay')
- if(!price){reply('Нет в наличии');return}
- wallet-=price;owned[name]=(owned[name]||0)+1
- if(!save()){wallet+=price;owned[name]--;reply('Не удалось сохранить покупку. Деньги остались у тебя.');return}
+ const prior=turbo.slot
+ if(wallet===1&&pending[3]&&needsCard())turbo.slot=(owned.Turbo||0)+1
+ wallet-=sum
+ for(const i in pending){const name=goods[i][0];owned[name]=(owned[name]||0)+pending[i]}
+ if(!save()){turbo.slot=prior;wallet+=sum;for(const k in owned)delete owned[k];Object.assign(owned,old);pending=null;reply('Не удалось сохранить покупку. Деньги остались у тебя.');return}
+ basket={};qty=1;pending=null;syncWallet()
  if(audio){tone(689,689,.17,.052);tone(1190,1190,.34,.06,.12)}
- reply((idx===8?'Набор кэпсов':name)+' · В кармане  × '+owned[name]+'\nI · Карманы')
+ reply('В карманах · −'+sum+' ₽')
 }
 function key(k){
- if(state==='scan')return
+ if(state==='scan'||paused)return
  const ok=k==='KeyE'||k==='Enter',back=k==='Escape'
  if(state==='talk'){
  if(back||ok&&++line>=lines.length)switchTo('walk')
@@ -516,6 +555,7 @@ function key(k){
  if(state==='walk'){
  if(back||ok&&zone()==='Выйти во двор'){leave();return}
  if(ok&&nearby()>=0){
+ if(nearby()===0&&walkStory.needsPeas()){walkStory.buy();return}
  who=nearby();line=0;expiry=0
  let options=talks[who][1];const variant=visits[who]++%options.length;lines=options[variant];starts=[[true,true],[true,false],[false,true],[false,true]][who][variant]
  switchTo('talk');return
@@ -526,47 +566,49 @@ function key(k){
  let [name,price,desc]=[goods[idx][0],goods[idx][1],goods[idx][3]]
  if(back){switchTo(state==='pay'?'look':'walk');return}
  if(state==='look'){
- if(['KeyA','ArrowLeft','KeyD','ArrowRight'].includes(k)){idx=(idx+goods.length+(['KeyA','ArrowLeft'].includes(k)?-1:1))%goods.length;last=''}
- else if(ok&&price)switchTo('pay')
- }else if(ok){
- if(wallet<price){reply('— Маленько не хватает, дружок.');return}
- scanTime=0;switchTo('scan')
-
+ const [op,id]=k.split(':')
+ if(id!==undefined&&basket[id]){
+ if(op==='remove')delete basket[id]
+ else if(op==='minus'&&basket[id]>1)basket[id]--
+ else if(op==='plus'&&total(basket)+goods[id][1]<=wallet)basket[id]++
+ }else if(k==='plus'&&(qty+1)*price<=wallet)qty++
+ else if(k==='minus')qty=Math.max(1,qty-1)
+ else if(k==='add'&&price&&total(basket)+qty*price<=wallet){basket[idx]=(basket[idx]||0)+qty;qty=1}
+ else if(k==='all')startStockPurchase(true)
+ last=''
+ if(['KeyA','ArrowLeft','KeyD','ArrowRight'].includes(k)){qty=1;idx=(idx+goods.length+(['KeyA','ArrowLeft'].includes(k)?-1:1))%goods.length;last=''}
+ else if(ok)startStockPurchase()
  }
 }
 function prompt(){
  let [name,price,,desc]=goods[idx],z=zone(),node=$('hint')
- let tag=state+idx+z+(t<expiry?notice:'')
+ syncWallet();let tag=state+idx+z+(t<expiry?notice:'')
  if(last===tag)return
  last=tag;node.replaceChildren()
+ const actions=document.createElement('footer');actions.className='shopActions'
  function button(s,k,primary=false){
  let b=document.createElement('button');b.textContent=s;if(primary)b.className='primary'
- b.onclick=()=>{key(k);b.blur()};node.append(b)
+ b.onclick=()=>{key(k);b.blur()};actions.append(b)
  }
  if(state==='walk'){
  node.textContent=t<expiry?notice:z?'E  ·  '+z:''
  }else if(state==='talk'){
  let title=document.createElement('strong')
  title.textContent=(line%2===0)===starts?'Ты':talks[who][0]
- node.append(title,'\n'+lines[line]+'\n')
+ const speech=document.createElement('p');speech.textContent=lines[line];node.append(title,speech)
  button(line===lines.length-1?'E · Пока':'E · Дальше','KeyE',true)
  button('Esc · Закончить','Escape')
+ }else if(state==='look'){
+ orderPanel(node,goods,idx,qty,basket,wallet,key,total,t<expiry?notice:'')
  }else{
- let title=document.createElement('strong');title.textContent=idx===8?'Набор кэпсов':name;node.append(title)
- if(state==='scan'){node.append(' · Тётя Нина пробивает товар…')}else if(state==='pay'){
- node.append('\nЦена '+price+' ₽    ·    В кармане '+wallet+' ₽\n')
- button('E · Купить','KeyE',true);button('Esc · Отмена','Escape')
- }else{
- node.append(' · '+wallet+' ₽\n'+(!price?'Нет в наличии · Завезут на следующей неделе':t<expiry?notice:desc)+'\n')
- button('A  ‹','KeyA');button('›  D','KeyD')
- if(price)button('E · Выбрать за 1 ₽','KeyE',true)
- button('Esc · Назад','Escape')
- }}
+ let title=document.createElement('strong');title.textContent=peasScan?'Горошек':pending?Object.keys(pending).map(i=>goods[i][0]+' × '+pending[i]).join(', '):name;node.append(title,' · Тётя Нина пробивает товар…')
+ }
+ if(actions.childNodes.length)node.append(actions)
  node.style.display=node.childNodes.length?'block':'none'
 }
 const aim=new V(),dest=new V(),target=new V()
 function frame(dt){
- station.update();elapsed+=dt;if(state==='walk')yardAudio.shop()
+ station.update();elapsed+=dt;if(state==='walk'&&!walkStory.talking)yardAudio.shop()
  let walking=state==='walk',pay=state==='pay'||state==='scan',move=false
  if(walking){
  
@@ -626,7 +668,7 @@ function frame(dt){
  clerk.root.position.x=-.36+3.77*travel
  clerk.root.position.y=.185+.035*Math.abs(stride)
  clerk.root.rotation.y+=((travel===before?0:pay?1.28:-1.28)-clerk.root.rotation.y)*smooth
- clerk.body.rotation.y=.08*sin(t*1.6);clerk.body.rotation.x=.03+.19*tap
+ clerk.gaze.rotation.y=.2*sin(t*1.13)*(1-tap);clerk.gaze.rotation.x=.08+.16*tap;clerk.body.rotation.y=.08*sin(t*1.6);clerk.body.rotation.x=.03+.19*tap
  clerk.legs.forEach((leg,i)=>leg.rotation.x=(i?1:-1)*.48*stride)
  clerk.arms.forEach((arm,i)=>arm.rotation.x=travel!==before?-.28+(i?-1:1)*.37*stride:-.98-(i?.29:.53)*tap)
  if(state==='scan'&&travel===1){
@@ -634,22 +676,37 @@ function frame(dt){
    if(scanTime>=.96)settle()
  }
  people.forEach((q,i)=>{
+ const talking=state==='talk'&&who===i+1
+ const phase=t+i*2.31
  q.body.rotation.y=.135*sin(t*1.48+i)
+ q.body.rotation.x=.033+.044*sin(2*phase)+(talking?.058*sin(t*6):0)
+ if(q.gaze)q.gaze.rotation.y=.19*sin(phase)
+ q.arms[i%2].rotation.x=-.24-.14*sin(phase*1.74)-(talking?.61+.19*sin(t*5):.42*Math.max(0,sin(phase))**4)
  let angle=state==='talk'&&who===i+1?Math.atan2(dest.x-q.root.position.x,dest.z-q.root.position.z):[-1.24,1.94,-1.2][i]
  let delta=angle-q.root.rotation.y
  q.root.rotation.y+=Math.atan2(sin(delta),cos(delta))*smooth
  })
  items.forEach((g,i)=>{g.position.y+=((state==='look'&&i===idx?1.20:1.115)-g.position.y)*smooth})
  hand.visible=pay;hand.position.set(2.97+.21*tap,1.116+.38*tap,-1.31-.06*tap)
- if(pay)hand.children.forEach((o,i)=>o.visible=i===idx)
+ const ids=pending?Object.keys(pending):[],mixed=ids.length>1
+ hand.rotation.y=0
+ if(pay)hand.children.forEach((o,i)=>o.visible=peasScan?o===peasCan:mixed?o===bags[bagIndex]:i===Number(ids[0]))
+ if(mixed&&pay){
+ hand.visible=travel===1
+ const arm=clerk.arms[0],pass=T.MathUtils.smoothstep(scanTime,.66,.95)
+ arm.rotation.x=-2.32-.22*tap
+ hand.position.set(0,-.405,.047);arm.localToWorld(hand.position);hall.worldToLocal(hand.position)
+ hand.position.z+=.068+.63*pass;hand.position.y-=.06*pass;hand.rotation.y=-.16
+ }
+ if(peasScan){const pass=T.MathUtils.smoothstep(scanTime,.52,.94);hand.position.set(clerk.root.position.x-.16+(p.x-clerk.root.position.x+.16)*pass,1.13+.38*tap-.36*pass,-.92+(p.z+.92)*pass)}
  prompt();drawHall()
 }
 
- const collection=createCollection({goods,owned,counts,save,get wallet(){return wallet},get serial(){return serial},set serial(v){serial=v},close(){if(state==='walk')expiry=0}})
+ const collection=createCollection({turbo,goods,owned,counts,save,get wallet(){return wallet},get serial(){return serial},set serial(v){serial=v},close(){if(state==='walk')expiry=0}})
 function resetInventory(){
   tapes=[]
   for(const map of [owned,counts])for(const key of Object.keys(map))delete map[key]
-  wallet=1000;serial=0;yardNoteTaken=false;idx=3;notice=last='';expiry=0
+  Object.assign(turbo,{slot:0,gift:false,found:false});wallet=0;serial=0;yardNoteTaken=false;idx=3;notice=last='';expiry=0
  }
-return {prepareWindow,rent,get tapes(){return tapes},leave,resetInventory,get noteTaken(){return yardNoteTaken},takeYardNote,station,enter,key,frame,collection,allowance(){wallet=Math.min(1000,wallet+4);save()},preview,get active(){return !!state},get inspect(){return state==='scan'||state==='look'||state==='pay'||state==='talk'}}
+function syncWallet(){const el=$('wallet74');if(el&&el.value!==wallet+' ₽')el.value=wallet+' ₽'};syncWallet();return {trade81,ferrari,giftAvailable,get guaranteed(){return !!turbo.slot},syncWallet,get wallet(){return wallet},scanPeas(){if(state!=='walk'||!walkStory.needsPeas())return;peasScan=true;scanTime=0;switchTo('scan')},feedback:reply,prepareWindow,rent,get tapes(){return tapes},leave,resetInventory,get noteTaken(){return yardNoteTaken},takeYardNote,station,enter,key,frame,collection,credit(amount,extra){wallet+=amount;if(save(extra))return true;wallet-=amount;return false},preview,get active(){return !!state},get inspect(){return state==='scan'||state==='look'||state==='pay'||state==='talk'}}
 }

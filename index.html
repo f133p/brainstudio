@@ -1,9 +1,16 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Ещё пять минут! · Зимний двор · Foundation · Школьный двор</title>
+<!doctype html><html lang="ru" class="starting"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Ещё пять минут! · Зимний двор</title><link rel="preload" href="assets/type/golos-text-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+html.starting{background:#14233d}html.starting body>:not(#bootScreen){visibility:hidden!important}
+#bootScreen{position:fixed;inset:0;z-index:12000;place-items:center;padding:24px;background:radial-gradient(ellipse at 20% 0%,#32496b,#14233d 66%);color:#fff7e6;font:600 16px system-ui}
+html.starting body #bootScreen:not([hidden]){display:grid!important;visibility:visible!important}#bootScreen[hidden]{display:none!important}#bootScreen div{width:min(76vw,450px);text-align:center}#bootScreen img{width:100%;height:auto}#bootScreen button{position:static}
+</style>
+<div id="bootScreen" role="status"><div><img src="src/ui/title.svg" alt="Ещё пять минут!"><p id="bootStatus">Загружаем игру…</p><button id="bootRetry" hidden>Повторить запуск</button></div></div>
+<script src="src/ui/startup.js"></script>
 <link rel="stylesheet" href="src/ui/style-1.css">
 <div id="clock"><i></i><span id="time">16:40</span></div><div id="help"><b>WASD</b>  идти　 <b>Shift</b>  бег　 <b>Пробел</b>  прыжок　 <b>Мышь с зажатой кнопкой</b>  обзор　 <b>E</b>  действие　 <b>R</b>  старт</div><div id="hint"></div><button id="sound">Звук вкл.</button><div id="pad"><div id="stick"></div></div><button id="jump">Прыжок</button><button id="act">Действие</button>
 <link rel="stylesheet" href="src/ui/style-2.css">
 <div id="award" hidden>❄ Снежинка</div>
-<link rel="stylesheet" href="src/ui/style-3.css"><div id="route" hidden><span id="arrow">↑</span>К ёлке</div><div id="match">
+<link rel="stylesheet" href="src/ui/style-3.css"><div id="match">
 <div id="score"><div>Ты · <b id="myhp">100</b><div id="mine" class="hp"></div></div><strong id="timer">1:15</strong><div>Соперник · <b id="aihp">100</b><div id="their" class="hp"></div></div></div>
 <div id="cue"></div>
 <button id="exit">Выйти</button>
@@ -30,7 +37,7 @@
 <link rel="stylesheet" href="src/ui/style-7.css">
 <button id="rescue" title="Вернуться в центр двора без потери игрушек (R)" aria-keyshortcuts="R"><b aria-hidden="true">↺</b>На старт</button>
 <link rel="stylesheet" href="src/ui/main-menu.css">
-<button id="pauseToggle" aria-keyshortcuts="P">Ⅱ　Меню · P</button>
+<button id="pauseToggle" aria-keyshortcuts="M">Меню · M</button>
 <dialog id="pauseMenu" aria-labelledby="pauseTitle">
  <small>ЕЩЁ ПЯТЬ МИНУТ!</small><h2 id="pauseTitle">Пауза</h2>
  <div id="pauseChoices"><button id="resumePlay">Вернуться в игру</button>
@@ -42,12 +49,12 @@
 <main id="mainMenu" hidden aria-label="Главное меню игры">
  <section class="menu-card"><div class="menu-date">31 ДЕКАБРЯ · 16:40</div><h1>Ещё пять<br>минут!</h1><p class="menu-sub">Зимний вечер. Двор. Детство.</p>
  <nav aria-label="Меню"><button id="menuStart" disabled>Продолжить</button><button id="menuNew">Новая игра</button><button id="menuSettings">Настройки</button><button id="menuControls">Управление</button><button id="menuAbout">Об игре</button></nav>
- <div id="menuDetails" hidden></div><small class="menu-version">FOUNDATION · 5348</small></section>
+ <div id="menuDetails" hidden></div><small class="menu-version">FOUNDATION · 5374</small></section>
 </main>
 <link rel="stylesheet" href="src/ui/wardrobe.css">
 <script src="vendor/three.js"></script><script src="vendor/peerjs.js"></script><script src="src/models/characters.js"></script><script src="assets/audio/voices.js"></script><script src="src/core/save.js"></script><script src="src/core/world.js"></script><script src="src/core/resources.js"></script><script src="src/systems/surface.js"></script><link rel="stylesheet" href="src/ui/shop.css">
 <script src="assets/album.js"></script>
 <script src="src/systems/storefront.js"></script>
 <link rel="stylesheet" href="src/ui/pet.css"><script src="src/systems/pet.js"></script><script src="src/systems/collection.js"></script>
-<script src="src/systems/shop.js"></script>
-<link rel="stylesheet" href="src/ui/hockey.css"><script src="src/systems/hockey.js"></script><script src="src/systems/school.js"></script><script src="src/ui/pause.js"></script><script src="src/systems/yardAudio.js"></script><script src="src/systems/tapeShelves.js"></script><script src="vendor/hls.min.js"></script><script src="src/systems/club.js"></script><script src="src/systems/rental.js"></script><script src="src/systems/paths.js"></script><link rel="stylesheet" href="src/ui/homeTape.css"><script src="src/systems/homeTape.js"></script><script src="src/models/apartmentRug.js"></script><script src="src/systems/firstWalk.js"></script><script src="src/game.js"></script></html>
+<script src="src/systems/order74.js"></script><script src="src/systems/shop.js"></script>
+<link rel="stylesheet" href="src/ui/hockey.css"><script src="src/systems/hockey.js"></script><script src="src/systems/school.js"></script><script src="src/ui/pause.js"></script><script src="src/systems/yardAudio.js"></script><script src="src/systems/tapeShelves.js"></script><script src="vendor/hls.min.js"></script><script src="src/systems/clubRoom.js"></script><script src="src/systems/attic75.js"></script><script src="src/systems/club.js"></script><script src="src/systems/mars78.js"></script><script src="src/systems/rental.js"></script><script src="src/systems/paths.js"></script><link rel="stylesheet" href="src/ui/homeTape.css"><script src="src/systems/homeTape.js"></script><script src="src/models/apartmentRug.js"></script><script src="src/systems/firstWalk.js"></script><script src="src/systems/cameraRay.js"></script><script src="src/systems/patina.js"></script><script src="src/systems/fixedLight.js"></script><script src="src/systems/moonlight.js"></script><script src="src/systems/streetLights.js"></script><script src="src/systems/winter.js"></script><link rel="stylesheet" href="src/ui/evening.css"><script src="src/systems/storeStory76.js"></script><script src="src/systems/walkStory.js"></script><script src="src/systems/collector81.js"></script><script src="src/systems/night81.js"></script><script src="src/systems/finale82.js"></script><script src="src/game.js"></script><script src="src/ui/evening.js"></script></html>

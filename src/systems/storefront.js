@@ -55,7 +55,7 @@ function shopFront(){
  bake(parent,false);parent=scene
  shopPrint(hub,'П Р О Д У К Т Ы',0,3.34,1.122,4.59,.63,'#a72d19','#ffe5ac')
  shopPrint(hub,'ОТКРЫТО',0,1.91,.62,.83,.24,'#693531','#fff0cb')
- heat(3,2.46,21.65,15,5);halo(3,2.66,21.96,2.15)
+ streetLights.register(heat(3,2.58,22.05,20,5.4),0,-.08,2.35);halo(3,2.66,22.05,.96)
  panePatch(shopPane,0,1.98);hub.add(shopPane)
  cameraBlocks.push(hub)
 }

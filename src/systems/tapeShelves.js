@@ -1,6 +1,6 @@
 'use strict'
 function buildTapeShelves(hall,catalog,photo,actors){
- const groups=[],slots=[],offsets=[],lens=cam.clone()
+ const prints=[],groups=[],slots=[],offsets=[],lens=cam.clone()
  let section=-1,index=0,returning=false,blend=0
  const origin=new V(),rotation=new T.Quaternion(),goal=new V(),view=new T.Quaternion()
  const aim=new T.Object3D(),aimTarget=new V()
@@ -10,7 +10,7 @@ function buildTapeShelves(hall,catalog,photo,actors){
  tag.style.cssText+=';width:min(390px,94vw);height:32px;box-sizing:border-box;padding:0;display:grid;place-items:center;font-size:clamp(10px,2.7vw,14px);bottom:1vh'
  title.style.cssText=tag.style.cssText+';width:min(515px,95vw);bottom:calc(1vh + 36px);top:auto;font-size:clamp(11px,2.75vw,16px);line-height:1.05;height:38px'
  tag.textContent='WASD — выбор　 E — осмотр　 Esc — выйти'
- function showHints(show){for(const el of [title,tag])el.style.display=show?'grid':'none'}
+ tag.id='tapeKeys';title.id='tapeTitle';function showHints(show){document.body.classList.toggle('atRack',show);for(const el of [title,tag])el.style.display=show?'grid':'none'}
  showHints(false);document.body.append(tag,title)
  const outline=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(.118,.39,.226)),new T.LineBasicMaterial({color:0xffcd54}))
  resources.keep(outline.geometry,outline.material)
@@ -28,16 +28,19 @@ function buildTapeShelves(hall,catalog,photo,actors){
    holder.add(face)
    const spine=shopPrint(holder,title,0,0,.108,.343,.083,'#fff2d5','#393344')
    spine.rotation.z=pi/2;resources.keep(spine.material.map)
+   prints.push(spine.material.map)
    slots.push(holder)
   })
  })
  parent=saved
  function pick(n){
+  if(section===0&&n===1&&!(walkStory.has('petReturned')&&!walkStory.has('park78')))n=index===0?2:index===2?0:Math.max(0,index-8-1)
   index=n
   const box=slots[offsets[section]+index];box.add(outline)
   title.textContent=catalog[section][index][0]
  }
  function enter(j){
+  for(const rack of groups)rack.visible=true
   section=j;returning=false;blend=0
   clearControls();endLook();origin.copy(cam.position);rotation.copy(cam.quaternion)
   const z=groups[j].position.z
@@ -88,5 +91,16 @@ function buildTapeShelves(hall,catalog,photo,actors){
   lens.projectionMatrixInverse.copy(lens.projectionMatrix).invert()
   renderer.render(scene,lens)
  }
- return {get active(){return section>=0},enter,exit,input,draw}
+ // All three racks sit behind solid exterior walls. Keep them together on approach.
+ let nextPrint=0
+ function setNearby(distanceSq){
+  slots[1].visible=(walkStory.has('petReturned')&&!walkStory.has('park78'))
+  // Stage one print per frame on the boulevard, before the door comes into view.
+  if(distanceSq<32**2&&nextPrint<prints.length){
+   const map=prints[nextPrint++]
+   if(map.image?.width)renderer.initTexture(map)
+  }
+  for(const rack of groups)rack.visible=distanceSq<16**2||section>=0
+ }
+ return {setNearby,get active(){return section>=0},enter,exit,input,draw}
 }
